@@ -39,6 +39,7 @@ Shortcuts work while no text field has focus. The same list is in the app under 
 | B                         | Brush (drawing layer)                                       |
 | M                         | Mask brush                                                  |
 | E                         | Eraser                                                      |
+| Shift + click             | Pick the brush color from the image (brush, with magnifier) |
 | , and .                   | Smaller and larger brush                                    |
 | H                         | Show or hide the mask                                       |
 | Shift+M                   | Clear the mask                                              |

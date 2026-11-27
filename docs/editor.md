@@ -97,6 +97,7 @@ For more detail than a plain upscale, use the hires fix in Create.
 The drawing layer is for color and shape sketches in all workflows.
 
 - **B** selects the solid brush and creates a layer if needed. Pick the color in the canvas controls, where you can also create and delete the layer.
+- **Shift** with the brush shows a magnifier with a grid and crosshair at the pointer, and **Shift+click** takes the color of the working image under it as the brush color.
 - **E** and the right mouse button erase on the active layer.
 - In inpainting, the sketch works inside the mask. In outpainting you can also paint into the extension area.
 - The sketch becomes part of the model's input image. Applying a variant removes the layer. Export uses the last applied working image.
@@ -142,7 +143,7 @@ Under **Size** you can set frame size and render resolution separately. The lock
 
 ## Prompt history
 
-Every generation you start in Create, Edit, Inpaint or Outpaint saves its prompt and, if the model uses one, its negative prompt. Typing alone saves nothing. The history button next to **Refine prompt** lists the saved prompts, newest first, with their mode and time. A click puts the prompt back into the field, and a saved negative prompt replaces the current one. **×** deletes an entry right away; **Undo** brings it back until the list closes. Running the same prompt again moves it to the top instead of adding it twice. The search field at the top filters from the second character on and highlights the matches in prompts and negative prompts. The sort button switches between newest and oldest first.
+Every generation you start in Create, Edit, Inpaint or Outpaint saves its prompt and, if the model uses one, its negative prompt. Typing alone saves nothing. The history button next to **Refine prompt** lists the saved prompts, newest first, with their mode and time. A click puts the prompt back into the field, and a saved negative prompt replaces the current one. **×** deletes an entry right away; **Undo** brings it back until the list closes. Running the same prompt again moves it to the top instead of adding it twice; differences in case and spacing do not count. The search field at the top filters from the second character on and highlights the matches in prompts and negative prompts. The sort button switches between newest and oldest first.
 
 ## Console
 

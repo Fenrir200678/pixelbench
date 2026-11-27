@@ -17,6 +17,7 @@ import { clamp, expandedRect } from '../../image/pixels.js'
 import { Viewport } from '../../image/viewport.js'
 import type { Tool, Work } from '../../types/editor.js'
 import type { Detection, Frame, Margins, Rect, Stroke } from '../../types/image.js'
+import { ColorLoupe } from './ColorLoupe.js'
 import { Button } from '../../ui/Button.js'
 import { Icon } from '../../ui/Icon.js'
 import { isMac } from '../../helpers/platform.js'
@@ -57,6 +58,7 @@ type Props = {
   onBrush: Dispatch<SetStateAction<number>>
   onZoomChanged: (scale: number) => void
   onRevealMask: () => void
+  onPickColor?: (color: string) => void
   onOpen: () => void
   onDrop: (file: File) => void
 }
@@ -93,6 +95,7 @@ export function CanvasStage({
   onBrush,
   onZoomChanged,
   onRevealMask,
+  onPickColor,
   onOpen,
   onDrop
 }: Props) {
@@ -121,6 +124,7 @@ export function CanvasStage({
     eraser,
     brushSize,
     onRevealMask: tool === 'inpaint' && !brushColor && hasMask && (!canPaint || !showMask) ? onRevealMask : undefined,
+    onPickColor,
     onStroke,
     onMargins,
     onCrop
@@ -262,6 +266,10 @@ export function CanvasStage({
         tabIndex={0}
         aria-label={t('Bildfläche zum Zeichnen und Maskieren')}
         {...gestures.handlers}
+      />
+      <ColorLoupe
+        viewRef={viewRef}
+        image={brushColor && work && !candidate && !frameMode && !pan ? work.image : undefined}
       />
       {createSize && !candidate && (
         <div id="create-empty" className="empty">

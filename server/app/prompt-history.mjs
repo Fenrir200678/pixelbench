@@ -21,6 +21,9 @@ const validEntry = (entry) =>
   validText(entry.negative) &&
   tools.includes(entry.tool) &&
   Number.isFinite(Date.parse(entry.at))
+// Case and whitespace do not make a prompt new: "A  Fox" and "a fox" are the same entry.
+const sameText = (text) => text.replace(/\s+/g, ' ').toLowerCase()
+const entryKey = ({ prompt, negative }) => JSON.stringify([sameText(prompt), sameText(negative)])
 const pick = ({ id, prompt, negative, tool, at }) => ({ id, prompt, negative, tool, at })
 
 /** Parses a stored history. Anything unreadable starts over instead of blocking the editor. */
@@ -71,8 +74,9 @@ export function createPromptHistory(runtime, origin) {
     const prompt = input.prompt.trim()
     const negative = (input.negative ?? '').trim()
     if (!prompt) return current
-    // The same prompt moves to the top, so repeated runs do not fill the list.
-    const others = current.entries.filter((entry) => entry.prompt !== prompt || entry.negative !== negative)
+    // The same prompt moves to the top with its latest wording, so repeated runs do not fill the list.
+    const key = entryKey({ prompt, negative })
+    const others = current.entries.filter((entry) => entryKey(entry) !== key)
     const entry = { id: randomUUID(), prompt, negative, tool: input.tool, at: new Date().toISOString() }
     return { ...current, entries: [entry, ...others].slice(0, current.limit) }
   }

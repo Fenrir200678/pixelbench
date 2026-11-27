@@ -6,6 +6,15 @@ export const validSize = (w: number, h: number) =>
   [w, h].every((n) => Number.isInteger(n) && n > 0 && n <= maxEdge) && w * h <= maxPixels
 export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
 
+/** The hex color of an image pixel (local coordinates), or undefined outside the image or when fully transparent. */
+export function hexAt(image: Frame, x: number, y: number): string | undefined {
+  if (x < 0 || y < 0 || x >= image.w || y >= image.h) return undefined
+  const i = (y * image.w + x) * 4
+  const { pixels } = image
+  if (pixels[i + 3] === 0) return undefined
+  return '#' + [pixels[i], pixels[i + 1], pixels[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('')
+}
+
 export function fitSize(w: number, h: number, rule: SizeRule): [number, number] {
   const { grid, min, max, area } = rule
   const scale = Math.min(1, max / Math.max(w, h), Math.sqrt(area / (w * h)))

@@ -63,6 +63,10 @@ test('records submitted prompts newest first, moves repeats to the top and trims
   assert.deepEqual(prompts(state), ['a red fox', 'a blue bird'])
   assert.equal(state.entries[0].tool, 'inpaint')
   assert.equal(state.entries[1].negative, 'blurry')
+  // Case and whitespace do not count: the entry moves up and keeps the latest wording.
+  state = await server.record('A  Red\nFox ', 'create')
+  assert.deepEqual(prompts(state), ['A  Red\nFox', 'a blue bird'])
+  await server.record('a red fox', 'inpaint')
   // A different negative prompt is a separate entry.
   state = await server.record('a blue bird', 'edit', '')
   assert.equal(state.entries.length, 3)

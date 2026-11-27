@@ -1,7 +1,7 @@
 import { useRef, useState, type PointerEvent } from 'react'
 import { dragCrop, dragMargins } from '../editor/geometry.js'
 import type { Drawing, Mask } from '../image/mask.js'
-import { clamp, expandedRect, validSize } from '../image/pixels.js'
+import { clamp, expandedRect, hexAt, validSize } from '../image/pixels.js'
 import type { Handle, Viewport } from '../image/viewport.js'
 import type { Tool, Work } from '../types/editor.js'
 import type { Frame, Margins, Point, Rect, Stroke } from '../types/image.js'
@@ -27,6 +27,7 @@ type Options = {
   eraser: boolean
   brushSize: number
   onRevealMask?: () => void
+  onPickColor?: (color: string) => void
   onStroke: (stroke: Stroke, layer: Mask | Drawing) => void
   onMargins: (margins: Margins) => void
   onCrop: (crop: Rect) => void
@@ -50,6 +51,7 @@ export function useCanvasGestures(viewRef: React.RefObject<Viewport | null>, opt
     eraser,
     brushSize,
     onRevealMask,
+    onPickColor,
     onStroke,
     onMargins,
     onCrop
@@ -64,6 +66,13 @@ export function useCanvasGestures(viewRef: React.RefObject<Viewport | null>, opt
     if (!view || !image || drag.current || (event.button !== 0 && event.button !== 1 && !rightErase)) return
     const at = view.point(event.nativeEvent)
     const point = view.world(at)
+    // Shift + click with the paint brush picks the color under the cursor instead of painting.
+    if (event.shiftKey && event.button === 0 && brushColor && work && !frameMode && !pan && !candidate) {
+      const color = hexAt(work.image, Math.floor(point.x - work.image.x), Math.floor(point.y - work.image.y))
+      if (color) onPickColor?.(color)
+      event.preventDefault()
+      return
+    }
     let action: Drag | undefined
     const revealOnClick = event.button === 0 && Boolean(onRevealMask)
     if (

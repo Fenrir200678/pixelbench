@@ -244,6 +244,7 @@ export function CanvasWorkspace({
         onMargins={document.setMargins}
         onCrop={document.setCrop}
         onBrush={tools.setBrushSize}
+        onPickColor={tools.setBrushColor}
         onZoomChanged={setZoom}
         onRevealMask={() => {
           if (candidate) variants.deselect()
