@@ -1,0 +1,24 @@
+{
+  "image": { "class_type": "LoadImage", "inputs": { "image": "" } },
+  "swap": {
+    "class_type": "PixelbenchFaceSwap",
+    "inputs": {
+      "image": ["image", 0],
+      "source_image": ["image", 0],
+      "swap_model": "",
+      "detection_model": "",
+      "recognition_model": "",
+      "faces": "largest",
+      "source_gender": "no",
+      "target_gender": "no",
+      "strength": 1,
+      "detection_threshold": 0.5,
+      "mask_grow": 0,
+      "mask_feather": 16,
+      "restore_model": "none",
+      "restore_visibility": 1,
+      "codeformer_fidelity": 0.5
+    }
+  },
+  "preview": { "class_type": "PreviewImage", "inputs": { "images": ["swap", 0] } }
+}

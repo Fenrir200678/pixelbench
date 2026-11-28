@@ -1,0 +1,74 @@
+{
+  "id": "faceswap",
+  "name": "Face Swap",
+  "short": "Face Swap",
+  "tools": ["upscale"],
+  "source": "https://huggingface.co/facefusion/models-3.3.0",
+  "notes": "Runs in its own section: swaps the face of an image with the face image (hyperswap or inswapper), optionally restored with GPEN, GFPGAN or CodeFormer.",
+  "workflow": "faceswap.json",
+  "nodes": ["LoadImage", "PixelbenchFaceSwap", "PreviewImage"],
+  "sizes": {
+    "grid": 1,
+    "min": 64,
+    "max": 8192,
+    "area": 24000000,
+    "target": 4096
+  },
+  "models": [
+    {
+      "node": "swap",
+      "input": "swap_model",
+      "category": "faceswap",
+      "label": "Swap-Modell",
+      "files": [
+        "hyperswap_1a_256.onnx",
+        "hyperswap_1b_256.onnx",
+        "hyperswap_1c_256.onnx",
+        "inswapper_128.onnx",
+        "inswapper_128_fp16.onnx"
+      ]
+    },
+    {
+      "node": "swap",
+      "input": "detection_model",
+      "category": "faceswap",
+      "label": "Gesichtserkennung (SCRFD)",
+      "files": ["det_10g.onnx"]
+    },
+    {
+      "node": "swap",
+      "input": "recognition_model",
+      "category": "faceswap",
+      "label": "Gesichtsmerkmale (ArcFace)",
+      "files": ["w600k_r50.onnx"]
+    }
+  ],
+  "parameters": {
+    "faces": { "label": "Gesichter", "default": "largest" },
+    "sourceGender": { "label": "Geschlecht im Gesichtsbild", "default": "no" },
+    "targetGender": { "label": "Geschlecht im Bild", "default": "no" },
+    "strength": { "label": "Stärke", "default": 1, "min": 0, "max": 1, "step": 0.05 },
+    "threshold": { "label": "Erkennungsschwelle", "default": 0.5, "min": 0.1, "max": 0.95, "step": 0.05 },
+    "grow": { "label": "Maske erweitern", "default": 0, "min": -64, "max": 64, "step": 1 },
+    "feather": { "label": "Übergang", "default": 16, "min": 0, "max": 64, "step": 1 },
+    "restore": { "label": "Restore-Modell", "default": "none" },
+    "visibility": { "label": "Sichtbarkeit", "default": 1, "min": 0, "max": 1, "step": 0.05 },
+    "fidelity": { "label": "CodeFormer-Treue", "default": 0.5, "min": 0, "max": 1, "step": 0.05 }
+  },
+  "bindings": {
+    "image": ["image", "image"],
+    "faces": ["swap", "faces"],
+    "sourceGender": ["swap", "source_gender"],
+    "targetGender": ["swap", "target_gender"],
+    "strength": ["swap", "strength"],
+    "threshold": ["swap", "detection_threshold"],
+    "grow": ["swap", "mask_grow"],
+    "feather": ["swap", "mask_feather"],
+    "restore": ["swap", "restore_model"],
+    "visibility": ["swap", "restore_visibility"],
+    "fidelity": ["swap", "codeformer_fidelity"]
+  },
+  "referenceLimit": 1,
+  "reference": ["swap", "source_image"],
+  "referenceRequired": true
+}
