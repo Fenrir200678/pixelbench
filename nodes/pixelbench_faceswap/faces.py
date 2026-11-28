@@ -13,7 +13,13 @@ import onnxruntime
 
 # ArcFace's five reference landmarks for a 112 px crop: eyes, nose tip, mouth corners.
 ARCFACE_POINTS = np.array(
-    [[38.2946, 51.6963], [73.5318, 51.5014], [56.0252, 71.7366], [41.5493, 92.3655], [70.7299, 92.2041]],
+    [
+        [38.2946, 51.6963],
+        [73.5318, 51.5014],
+        [56.0252, 71.7366],
+        [41.5493, 92.3655],
+        [70.7299, 92.2041],
+    ],
     dtype=np.float32,
 )
 
@@ -24,7 +30,11 @@ _dlls_loaded = False
 
 def _providers():
     available = onnxruntime.get_available_providers()
-    preferred = ["CUDAExecutionProvider", "CoreMLExecutionProvider", "CPUExecutionProvider"]
+    preferred = [
+        "CUDAExecutionProvider",
+        "CoreMLExecutionProvider",
+        "CPUExecutionProvider",
+    ]
     return [name for name in preferred if name in available] or available
 
 
@@ -42,9 +52,15 @@ def session(path):
             options = onnxruntime.SessionOptions()
             options.log_severity_level = 3
             try:
-                _sessions[path] = onnxruntime.InferenceSession(path, options, providers=_providers())
-            except Exception:  # Missing GPU libraries, for example a CUDA build that does not match.
-                _sessions[path] = onnxruntime.InferenceSession(path, options, providers=["CPUExecutionProvider"])
+                _sessions[path] = onnxruntime.InferenceSession(
+                    path, options, providers=_providers()
+                )
+            except (
+                Exception
+            ):  # Missing GPU libraries, for example a CUDA build that does not match.
+                _sessions[path] = onnxruntime.InferenceSession(
+                    path, options, providers=["CPUExecutionProvider"]
+                )
         return _sessions[path]
 
 
@@ -98,8 +114,13 @@ class Detector:
             return faces
         # SCRFD misses faces that fill the frame, such as close crops. A border makes them smaller.
         pad = max(image.shape[:2]) // 2
-        padded = cv2.copyMakeBorder(image, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=0)
-        return [(box - pad, score, points - pad) for box, score, points in self._detect(padded, threshold)]
+        padded = cv2.copyMakeBorder(
+            image, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=0
+        )
+        return [
+            (box - pad, score, points - pad)
+            for box, score, points in self._detect(padded, threshold)
+        ]
 
     def _detect(self, image, threshold):
         height, width = image.shape[:2]
@@ -115,7 +136,10 @@ class Detector:
             box = outputs[index + 3].reshape(-1, 4) * stride
             kps = outputs[index + 6].reshape(-1, 10) * stride
             cells = self.size // stride
-            grid = np.stack(np.mgrid[:cells, :cells][::-1], axis=-1).reshape(-1, 2) * stride
+            grid = (
+                np.stack(np.mgrid[:cells, :cells][::-1], axis=-1).reshape(-1, 2)
+                * stride
+            )
             centers = np.repeat(grid, 2, axis=0).astype(np.float32)
             keep = score >= threshold
             centers, box, kps = centers[keep], box[keep], kps[keep]
@@ -126,13 +150,20 @@ class Detector:
         points = np.vstack(points) / scale
         scores = np.concatenate(scores)
         keep = cv2.dnn.NMSBoxes(
-            [[float(x0), float(y0), float(x1 - x0), float(y1 - y0)] for x0, y0, x1, y1 in boxes],
+            [
+                [float(x0), float(y0), float(x1 - x0), float(y1 - y0)]
+                for x0, y0, x1, y1 in boxes
+            ],
             scores.tolist(),
             threshold,
             0.4,
         )
-        faces = [(boxes[i], float(scores[i]), points[i]) for i in np.array(keep).reshape(-1)]
-        faces.sort(key=lambda face: -(face[0][2] - face[0][0]) * (face[0][3] - face[0][1]))
+        faces = [
+            (boxes[i], float(scores[i]), points[i]) for i in np.array(keep).reshape(-1)
+        ]
+        faces.sort(
+            key=lambda face: -(face[0][2] - face[0][0]) * (face[0][3] - face[0][1])
+        )
         return faces
 
 
@@ -144,7 +175,9 @@ class Recognizer:
         self.input = self.session.get_inputs()[0].name
 
     def embed(self, image, landmarks):
-        crop = cv2.warpAffine(image, align_matrix(landmarks, 112), (112, 112), borderValue=0.0)
+        crop = cv2.warpAffine(
+            image, align_matrix(landmarks, 112), (112, 112), borderValue=0.0
+        )
         blob = ((crop.astype(np.float32) - 127.5) / 127.5).transpose(2, 0, 1)[None]
         embedding = self.session.run(None, {self.input: blob})[0].reshape(-1)
         return embedding / np.linalg.norm(embedding)
@@ -165,7 +198,13 @@ class Gender:
         side = max(x1 - x0, y1 - y0) * 1.5
         scale = self.size / side
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-        matrix = np.array([[scale, 0, self.size / 2 - cx * scale], [0, scale, self.size / 2 - cy * scale]], np.float32)
+        matrix = np.array(
+            [
+                [scale, 0, self.size / 2 - cx * scale],
+                [0, scale, self.size / 2 - cy * scale],
+            ],
+            np.float32,
+        )
         crop = cv2.warpAffine(image, matrix, (self.size, self.size), borderValue=0.0)
         blob = crop.astype(np.float32).transpose(2, 0, 1)[None]
         scores = self.session.run(None, {self.input: blob})[0][0]
@@ -204,8 +243,12 @@ class Swapper:
                     _projections[path] = _swap_matrix(path)
             self.projection = _projections[path]
         inputs = {item.name: item for item in self.session.get_inputs()}
-        self.target = "target" if "target" in inputs else self.session.get_inputs()[0].name
-        self.source = "source" if "source" in inputs else self.session.get_inputs()[1].name
+        self.target = (
+            "target" if "target" in inputs else self.session.get_inputs()[0].name
+        )
+        self.source = (
+            "source" if "source" in inputs else self.session.get_inputs()[1].name
+        )
         side = inputs[self.target].shape[2]
         self.size = side if isinstance(side, int) else (256 if self.hyperswap else 128)
 
@@ -224,7 +267,9 @@ class Swapper:
         outputs = self.session.run(None, {self.target: blob, self.source: latent})
         result = outputs[0][0]
         # hyperswap also predicts where the face is. inswapper relies on the crop alone.
-        face_mask = outputs[1][0, 0].clip(0, 1) if self.hyperswap and len(outputs) > 1 else None
+        face_mask = (
+            outputs[1][0, 0].clip(0, 1) if self.hyperswap and len(outputs) > 1 else None
+        )
         if self.hyperswap:
             result = result * 0.5 + 0.5
         swapped = (result.transpose(1, 2, 0).clip(0, 1) * 255).round().astype(np.uint8)
@@ -233,7 +278,9 @@ class Swapper:
 
 
 def _disk(radius):
-    return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * radius + 1, 2 * radius + 1))
+    return cv2.getStructuringElement(
+        cv2.MORPH_ELLIPSE, (2 * radius + 1, 2 * radius + 1)
+    )
 
 
 def blend_mask(shape, matrix, size, face_mask=None, grow=0, feather=16):
@@ -244,7 +291,9 @@ def blend_mask(shape, matrix, size, face_mask=None, grow=0, feather=16):
     """
     height, width = shape
     inverse = cv2.invertAffineTransform(matrix)
-    box = cv2.warpAffine(np.ones((size, size), np.float32), inverse, (width, height), borderValue=0)
+    box = cv2.warpAffine(
+        np.ones((size, size), np.float32), inverse, (width, height), borderValue=0
+    )
     rows, cols = np.where(box > 0.5)
     if not len(rows):
         return np.zeros(shape, np.float32)
@@ -252,7 +301,9 @@ def blend_mask(shape, matrix, size, face_mask=None, grow=0, feather=16):
     if face_mask is None:
         mask = cv2.erode(box, _disk(max(extent // 20, 5)))
     else:
-        crop = cv2.resize(face_mask.astype(np.float32), (size, size), interpolation=cv2.INTER_LINEAR)
+        crop = cv2.resize(
+            face_mask.astype(np.float32), (size, size), interpolation=cv2.INTER_LINEAR
+        )
         # The predicted mask is soft inside the face too. Used as is, the old eyes and wrinkles shine through, so only
         # the feather below softens its edge.
         crop = (crop > 0.5).astype(np.float32)
@@ -273,19 +324,11 @@ def blend_mask(shape, matrix, size, face_mask=None, grow=0, feather=16):
 def paste_back(image, face, matrix, alpha):
     """Warps a crop back into the image and blends it in with a mask in image pixels."""
     height, width = image.shape[:2]
-    warped = cv2.warpAffine(face, cv2.invertAffineTransform(matrix), (width, height), borderValue=0.0)
+    warped = cv2.warpAffine(
+        face, cv2.invertAffineTransform(matrix), (width, height), borderValue=0.0
+    )
     alpha = alpha[..., None]
     return (warped * alpha + image * (1 - alpha)).round().astype(np.uint8)
-
-
-def nsfw_score(path, image):
-    """Probability that an RGB uint8 image is explicit, from the ViT classifier AdamCodd/vit-base-nsfw-detector."""
-    classifier = session(path)
-    resized = cv2.resize(image, (384, 384), interpolation=cv2.INTER_LINEAR)
-    blob = ((resized.astype(np.float32) / 255.0 - 0.5) / 0.5).transpose(2, 0, 1)[None]
-    logits = classifier.run(None, {classifier.get_inputs()[0].name: blob})[0][0]
-    odds = np.exp(logits - logits.max())
-    return float(odds[1] / odds.sum())
 
 
 def models_folder():

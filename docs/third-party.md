@@ -45,7 +45,6 @@ Pixelbench does not download the face models. The profile looks for them in the 
 
 The optional restore step runs GPEN-BFR (`gpen_bfr_1024.onnx`, the default, or `gpen_bfr_512` / `gpen_bfr_2048`, from [facefusion/models-3.0.0](https://huggingface.co/facefusion/models-3.0.0); upstream [yangxy/GPEN](https://github.com/yangxy/GPEN), non-commercial) with ONNX Runtime, or loads GFPGAN, CodeFormer or RestoreFormer weights (`.pth`) from the `facerestore_models`, `GFPGAN` and `CodeFormer` folders with [spandrel](https://github.com/chaiNNer-org/spandrel) (MIT), which ComfyUI ships. CodeFormer needs [spandrel_extra_arches](https://github.com/chaiNNer-org/spandrel) (MIT code), which the installer adds to `.runtime/python` without its dependencies. The weights have their own licenses: [GFPGAN](https://github.com/TencentARC/GFPGAN) is Apache-2.0, [CodeFormer](https://github.com/sczhou/CodeFormer) is under the S-Lab License 1.0 for non-commercial use only.
 
-Explicit images are not swapped. The check runs [AdamCodd/vit-base-nsfw-detector](https://huggingface.co/AdamCodd/vit-base-nsfw-detector) (Apache-2.0), whose `onnx/model_int8.onnx` the installer offers to download at commit `8587de9` into `.runtime/models/nsfw`, checked against its SHA-256.
 
 ## Detection models and ONNX Runtime Web
 

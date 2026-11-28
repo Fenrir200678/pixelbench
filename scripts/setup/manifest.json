@@ -88,13 +88,6 @@
       "size": 12265726,
       "labels": ["hand"],
       "purpose": "YOLO hand detection for the detailer"
-    },
-    {
-      "file": "nsfw/vit-base-nsfw-detector-int8.onnx",
-      "url": "https://huggingface.co/AdamCodd/vit-base-nsfw-detector/resolve/8587de998f441aac03fdd57a85d2e4cb808c7d64/onnx/model_int8.onnx",
-      "sha256": "d25aa73fe1eec78459e35ff911e2af98f652ee919b48d9c54316c86d5ff435fa",
-      "size": 88500985,
-      "purpose": "Content check for the face swap"
     }
   ]
 }

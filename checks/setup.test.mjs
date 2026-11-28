@@ -126,7 +126,7 @@ test('every downloaded model is pinned to a commit and a checksum', () => {
   for (const model of manifest.models) {
     assert.match(model.url, /^https:\/\/huggingface\.co\/[\w-]+\/[\w-]+\/resolve\/[0-9a-f]{40}\//)
     assert.match(model.sha256, /^[0-9a-f]{64}$/)
-    assert.match(model.file, /^(?:yolo|nsfw)\/[\w.-]+\.onnx$/)
+    assert.match(model.file, /^(?:yolo)\/[\w.-]+\.onnx$/)
     assert.ok(Number.isInteger(model.size) && model.size > 0)
   }
 })
