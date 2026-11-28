@@ -2,11 +2,11 @@
 
 All notable changes to Pixelbench. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.7.0-beta.1]
 
 ### Added
 
-- **Face swap**: its own section in Create, Edit, Inpaint and Outpaint, built like the Detailer. Pick a face image (or take the shown image), then swap the largest or every face in the shown image or, with _Apply when generating_, after each render. Swapping uses hyperswap (256 px) or inswapper (128 px); the Restore tab sharpens the swapped face with GPEN (up to 2048 px), GFPGAN or CodeFormer; the Advanced tab holds the detection threshold and the model files. It runs on Pixelbench's own slim ComfyUI node with ONNX Runtime and needs `hyperswap_1a_256.onnx` or `inswapper_128.onnx` and insightface's `buffalo_l` models in your model folders. Explicit images are not swapped.
+- **Face swap**: its own section in Create, Edit, Inpaint and Outpaint, built like the Detailer. Pick a face image (or take the shown image), then swap the largest or every face in the shown image or, with _Apply when generating_, after each render. Swapping uses hyperswap (256 px) or inswapper (128 px); the Restore tab sharpens the swapped face with GPEN (up to 2048 px), GFPGAN or CodeFormer; the Advanced tab holds the detection threshold and the model files. It runs on Pixelbench's own slim ComfyUI node with ONNX Runtime and needs `hyperswap_1a_256.onnx` or `inswapper_128.onnx` and insightface's `buffalo_l` models in your model folders.
 
 ### Changed
 
