@@ -51,7 +51,7 @@ type Props = {
   adjustments: ReturnType<typeof useAdjustments>
   editorGeneration: Pick<
     ReturnType<typeof useEditorGeneration>,
-    'generation' | 'replayProfile' | 'canReplay' | 'variantUpscale' | 'variantDetail' | 'variantFaceSwap' | 'run'
+    'generation' | 'replayProfile' | 'canReplay' | 'variantUpscale' | 'variantDetail' | 'run'
   >
   bridge: Bridge
   opacity: number
@@ -110,7 +110,7 @@ export function CanvasWorkspace({
   const [zoom, setZoom] = useState(1)
   const { work, mask, drawing } = document
   const { pan, space, frameMode, eraser, paintBrush, brushColor, brushSize, showMask } = tools
-  const { generation, replayProfile, canReplay, variantUpscale, variantDetail, variantFaceSwap, run } = editorGeneration
+  const { generation, replayProfile, canReplay, variantUpscale, variantDetail, run } = editorGeneration
   const { template, measurement, hiresSize } = workflow
   const { status } = bridge
   const candidate = variants.selected
@@ -299,7 +299,6 @@ export function CanvasWorkspace({
               canReplay={canReplay}
               quickUpscale={variantUpscale}
               quickDetail={variantDetail}
-              quickFaceSwap={variantFaceSwap}
               onReplay={() => {
                 if (candidate) run(candidate)
               }}

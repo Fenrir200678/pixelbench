@@ -325,10 +325,6 @@ export function useEditorGeneration({
     if (canFaceSwapImage && detailSource) void generation.run([faceSwapStage(detailSource)])
   }
 
-  function quickFaceSwap() {
-    if (canFaceSwapImage && candidate) void generation.run([faceSwapStage(candidate.frame)])
-  }
-
   function quickUpscale() {
     if (candidate && quickRequest && quickProfile && canQuickUpscale)
       runHires(candidate.frame, quickRequest, quickProfile)
@@ -445,10 +441,6 @@ export function useEditorGeneration({
     hiresImage,
     canDetailImage,
     detailImage,
-    variantFaceSwap:
-      faceSwap.available && faceSwap.ready
-        ? { label: t('Face Swap'), disabled: !canFaceSwapImage || !candidate, run: quickFaceSwap }
-        : undefined,
     canFaceSwapImage,
     faceSwapImage,
     background: { ...background, canRun: canRemoveBackground, run: removeBackground },

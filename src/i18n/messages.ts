@@ -455,8 +455,6 @@ export const english: Record<string, string> = {
     'Without restore the face keeps the resolution of the swap model, so it looks soft.',
   'Kein Restore-Modell gefunden. GPEN (.onnx), GFPGAN oder CodeFormer (.pth) gehören unter „facerestore_models“, „GFPGAN“ oder „CodeFormer“ in einen Modell-Stammordner.':
     'No restore model found. GPEN (.onnx), GFPGAN or CodeFormer (.pth) belong in "facerestore_models", "GFPGAN" or "CodeFormer" inside a model root folder.',
-  'Face Swap mit dem gewählten Gesichtsbild auf diese Variante anwenden':
-    'Apply face swap with the chosen face image to this variant',
   'Swap-Modell': 'Swap model',
   Alle: 'All',
   Größtes: 'Largest',
