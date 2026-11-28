@@ -409,7 +409,6 @@ export function FaceSwapFields({
           {' '}
           {t('Auf aktuelles Bild anwenden')}
         </Button>
-        <p className="field-note">{t('Bei expliziten Bildern wird der Tausch abgelehnt.')}</p>
       </div>
     </CollapsibleSection>
   )

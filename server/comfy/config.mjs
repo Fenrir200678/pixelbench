@@ -62,9 +62,7 @@ const subdirs = {
   model_patches: ['model_patches'],
   upscale_models: ['upscale_models', 'ESRGAN', 'RealESRGAN'],
   background_removal: ['background_removal'],
-  // Swap, detection and recognition models of the face swap, also from insightface's buffalo_l pack.
   faceswap: ['insightface', 'faceswap'],
-  // GFPGAN, CodeFormer and RestoreFormer for the face swap's restore step.
   face_restore: ['facerestore_models', 'GFPGAN', 'CodeFormer']
 }
 

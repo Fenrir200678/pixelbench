@@ -440,7 +440,6 @@ export const english: Record<string, string> = {
   'Ohne neuen Render: das Gesicht in der gewählten Variante oder im geöffneten Bild tauschen':
     'Without a new render: swap the face in the selected variant or the open image',
   'Zuerst ein Gesichtsbild wählen': 'Choose a face image first',
-  'Bei expliziten Bildern wird der Tausch abgelehnt.': 'Explicit images are not swapped.',
   Restore: 'Restore',
   'Restore ist aktiv.': 'Restore is on.',
   'Restore-Modell': 'Restore model',
