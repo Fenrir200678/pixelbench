@@ -30,6 +30,9 @@ def satisfied(text):
         spec = None
     else:
         parsed = Requirement(text)
+        # A requirement for another platform counts as present.
+        if parsed.marker is not None and not parsed.marker.evaluate():
+            return True
         name, spec = parsed.name, parsed.specifier
     found = next(metadata.distributions(name=name, path=sys.path), None)
     if found is None:

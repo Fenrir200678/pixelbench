@@ -149,7 +149,19 @@ export async function prepare(inputs: Inputs): Promise<Prepared> {
   if (tool === 'upscale') {
     // The server enlarges the whole image, with the plain upscaler or as a hires fix with a create profile.
     const image = await asBase64(flattened(surface(source), source.w, source.h))
-    return { source, target, crop, request: { ...requestFields(inputs), image, upscaler: inputs.upscaler } }
+    // The face swap sends its face image as a reference.
+    const references = await Promise.all((profile.reference ? (inputs.references ?? []) : []).map(referenceImage))
+    return {
+      source,
+      target,
+      crop,
+      request: {
+        ...requestFields(inputs),
+        image,
+        upscaler: inputs.upscaler,
+        references: references.length ? references : undefined
+      }
+    }
   }
   if (tool === 'create') {
     // Image to image: the whole template, cropped to the output ratio from the center and scaled to the output size.

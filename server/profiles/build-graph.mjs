@@ -225,6 +225,7 @@ export function buildGraph(profile, data, jobId) {
   const references = data.references ?? (data.reference ? [data.reference] : [])
   if (!Array.isArray(references) || references.length > (profile.referenceLimit ?? 1))
     throw new Error('Too many reference images.')
+  if (profile.referenceRequired && !references.length) throw new Error('This job needs a reference image.')
   if (references.length) {
     if (!profile.reference) throw new Error('This profile does not support reference images.')
     references.forEach((payload, index) => {

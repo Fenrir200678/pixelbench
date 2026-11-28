@@ -107,7 +107,7 @@ async function main() {
   console.log('Pixelbench setup' + (options.check ? ' · check only' : ''))
   checkNode()
   const { config, changed } = await chooseComfy()
-  const requirements = [...new Set(manifest.nodes.flatMap((node) => node.requirements))]
+  const requirements = [...new Set([...manifest.nodes, ...(manifest.local ?? [])].flatMap((node) => node.requirements))]
   const report = await checkPython(config, requirements)
 
   ui.step('Custom nodes')
@@ -129,7 +129,12 @@ async function main() {
         'pip is missing in the ComfyUI environment, so ' + report.missing.join(', ') + ' cannot be installed.'
       )
     ui.info('Installing ' + report.missing.join(', ') + ' into ' + join(runtime, 'python'))
-    await installPackages(config.python, join(runtime, 'python'), report.missing)
+    // Packages whose dependencies ComfyUI already has, such as torch, are installed without them.
+    const noDeps = new Set((manifest.local ?? []).flatMap((node) => node.noDeps ?? []))
+    const plain = report.missing.filter((name) => !noDeps.has(name))
+    const bare = report.missing.filter((name) => noDeps.has(name))
+    if (plain.length) await installPackages(config.python, join(runtime, 'python'), plain)
+    if (bare.length) await installPackages(config.python, join(runtime, 'python'), bare, ['--no-deps'])
   }
   ui.ok('All packages present')
 

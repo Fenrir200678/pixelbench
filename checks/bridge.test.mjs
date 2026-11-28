@@ -501,7 +501,9 @@ test('LoRAs are chained after the model loader and every consumer is rewired', (
   assert.deepEqual(inpaint.lora1.inputs.model, ['unet', 0])
   assert.deepEqual(inpaint.cache.inputs.model, ['lora1', 0])
   assert.ok(
-    profiles.every(({ definition }) => definition.lora || ['upscale', 'remove-background'].includes(definition.id))
+    profiles.every(
+      ({ definition }) => definition.lora || ['upscale', 'remove-background', 'faceswap'].includes(definition.id)
+    )
   )
 })
 

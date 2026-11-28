@@ -21,6 +21,9 @@ const seedVarianceFolder = 'KreaSeedVarianceEnhancer'
 const kjNodesFolder = 'ComfyUI-KJNodes'
 // Optional Krea 2 edit: source patch and image-grounded encode for the conradlocke edit LoRAs.
 const krea2EditFolder = 'comfyui-krea2edit'
+// Pixelbench's own nodes ship in the repository's nodes/ folder, such as the face swap.
+const localNodes = fileURLToPath(new URL('../../nodes', import.meta.url))
+const faceSwapFolder = 'pixelbench_faceswap'
 
 async function freePort() {
   const socket = createServer()
@@ -80,10 +83,14 @@ export function createWorker(config, runtime, token = randomBytes(32).toString('
     const seedVariance = installed.includes(seedVarianceFolder) ? seedVarianceFolder : undefined
     const kjNodes = installed.includes(kjNodesFolder) ? kjNodesFolder : undefined
     const krea2Edit = installed.includes(krea2EditFolder) ? krea2EditFolder : undefined
-    const enabledNodes = [lanPaint, gguf, tiledUpscale, seedVariance, kjNodes, krea2Edit].filter(Boolean)
+    const faceSwap = await access(join(localNodes, faceSwapFolder, '__init__.py')).then(
+      () => faceSwapFolder,
+      () => undefined
+    )
+    const enabledNodes = [lanPaint, gguf, tiledUpscale, seedVariance, kjNodes, krea2Edit, faceSwap].filter(Boolean)
     if (enabledNodes.length) {
       await mkdir(join(dir, 'custom_nodes'), { recursive: true })
-      categoriesMap.custom_nodes = customNodes
+      categoriesMap.custom_nodes = [customNodes, ...(faceSwap ? [localNodes] : [])].join('\n')
     }
     await writeFile(extraFile, JSON.stringify({ pixelbench: categoriesMap }, null, 2))
     await writeFile(join(dir, '.pixelbench'), 'Pixelbench worker v1', { flag: 'wx' })
@@ -124,6 +131,8 @@ export function createWorker(config, runtime, token = randomBytes(32).toString('
         env: {
           ...process.env,
           PIXELBENCH_WORKER_TOKEN: token,
+          // Small models from the installer, such as the face swap's content check.
+          PIXELBENCH_MODELS: join(runtime, 'models'),
           HF_HUB_OFFLINE: '1',
           TRANSFORMERS_OFFLINE: '1',
           PYTHONIOENCODING: 'utf-8'

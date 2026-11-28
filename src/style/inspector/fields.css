@@ -452,3 +452,149 @@
 .template-switch button {
   justify-self: start;
 }
+
+/* ---------- Face swap ---------- */
+
+/* The face to use: the image on the left, its actions on the right. Empty, the whole card is a drop zone. */
+.faceswap-face {
+  position: relative;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  margin-bottom: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+.faceswap-face[data-empty='true'] {
+  box-shadow: none;
+  outline: 1px dashed var(--border-default);
+  outline-offset: -1px;
+}
+.faceswap-face[data-dragging='true'] {
+  background: var(--accent-subtle);
+  outline: 1px solid var(--accent-border);
+}
+.faceswap-face-image {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--surface-overlay);
+}
+.faceswap-face-image canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.faceswap-face-body {
+  display: grid;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+.faceswap-face-name {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.faceswap-face[data-empty='true'] .faceswap-face-name {
+  color: var(--text-tertiary);
+}
+.faceswap-face-hint {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+.faceswap-face-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  margin-left: calc(-1 * var(--space-2));
+}
+.faceswap-face-remove {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+}
+/* Each tab panel: one even rhythm between fields instead of each field's own margins. */
+.faceswap-panel {
+  display: grid;
+  gap: var(--space-4);
+}
+.faceswap-panel > *,
+.faceswap-group > * {
+  margin: 0;
+}
+.faceswap-group {
+  display: grid;
+  gap: var(--space-3);
+}
+.faceswap-group + .faceswap-group {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--tab-border);
+}
+.faceswap-group > h3 {
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+/* Choice rows: a shared label column, so every switch starts and ends at the same place. */
+.faceswap-rows {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+.faceswap-row {
+  display: contents;
+}
+.faceswap-row > span {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+/* Segmented switch: options sit in one sunken rail, the chosen one is raised out of it. */
+.segmented {
+  display: flex;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+}
+/* Equal parts of the whole rail: two options take half each, three a third. The inset around the chosen option is a
+   transparent border, not padding, because borders snap to whole device pixels and stay even at any zoom. */
+.segmented button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-2);
+  border: 2px solid transparent;
+  border-inline-width: 1px;
+  border-radius: var(--radius-lg);
+  background-clip: padding-box;
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+}
+.segmented button:first-child {
+  border-inline-start-width: 2px;
+}
+.segmented button:last-child {
+  border-inline-end-width: 2px;
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+}
+/* The action under the tabs stays reachable whichever tab is open. */
+.faceswap-actions {
+  margin-top: var(--space-3);
+}
+.faceswap-actions .field-note {
+  margin-bottom: 0;
+}

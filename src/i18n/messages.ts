@@ -421,6 +421,62 @@ export const english: Record<string, string> = {
     'Needs ComfyUI 0.43 or later with the "Remove Background" nodes.',
   'Kein BiRefNet-Modell gefunden. „birefnet.safetensors“ gehört unter „background_removal“ in einen Modell-Stammordner.':
     'No BiRefNet model found. "birefnet.safetensors" belongs in "background_removal" inside a model root folder.',
+  'Face Swap': 'Face swap',
+  'Face-Swap-Einstellungen': 'Face swap settings',
+  'Kein Gesichtsbild': 'No face image',
+  'Dieses Gesicht wird eingesetzt.': 'This face is used.',
+  'Bild mit dem Gesicht hierher ziehen': 'Drop an image with the face here',
+  'Bild wählen': 'Choose image',
+  'Aktuelles Bild': 'Current image',
+  'Die gewählte Variante oder das geöffnete Bild als Gesichtsbild verwenden':
+    'Use the selected variant or the open image as the face image',
+  'Gesichtsbild entfernen': 'Remove face image',
+  'Der Face Swap ist nicht eingerichtet. Die Installation erneut ausführen.':
+    'Face swap is not set up. Run the installer again.',
+  Gesichter: 'Faces',
+  'Nur das größte Gesicht im Bild tauschen': 'Swap only the largest face in the image',
+  'Jedes gefundene Gesicht tauschen': 'Swap every face found',
+  'Wie stark das neue Gesicht über dem alten liegt.': 'How strongly the new face covers the old one.',
+  'Ohne neuen Render: das Gesicht in der gewählten Variante oder im geöffneten Bild tauschen':
+    'Without a new render: swap the face in the selected variant or the open image',
+  'Zuerst ein Gesichtsbild wählen': 'Choose a face image first',
+  'Bei expliziten Bildern wird der Tausch abgelehnt.': 'Explicit images are not swapped.',
+  Restore: 'Restore',
+  'Restore ist aktiv.': 'Restore is on.',
+  'Restore-Modell': 'Restore model',
+  'Rechnet das getauschte Gesicht in der Auflösung des Modells nach. GPEN 1024 passt zu 1024-px-Bildern, 2048 schärft dort zu stark.':
+    'Re-renders the swapped face at the model resolution. GPEN 1024 suits 1024 px images, 2048 oversharpens them.',
+  Sichtbarkeit: 'Visibility',
+  'Wie stark das nachgerechnete Gesicht über dem getauschten liegt.':
+    'How strongly the restored face covers the swapped one.',
+  'CodeFormer-Treue': 'CodeFormer fidelity',
+  'Höher bleibt näher am getauschten Gesicht, niedriger glättet stärker.':
+    'Higher stays closer to the swapped face, lower smooths more.',
+  'Ohne Restore bleibt das Gesicht in der Auflösung des Swap-Modells, also eher weich.':
+    'Without restore the face keeps the resolution of the swap model, so it looks soft.',
+  'Kein Restore-Modell gefunden. GPEN (.onnx), GFPGAN oder CodeFormer (.pth) gehören unter „facerestore_models“, „GFPGAN“ oder „CodeFormer“ in einen Modell-Stammordner.':
+    'No restore model found. GPEN (.onnx), GFPGAN or CodeFormer (.pth) belong in "facerestore_models", "GFPGAN" or "CodeFormer" inside a model root folder.',
+  'Face Swap mit dem gewählten Gesichtsbild auf diese Variante anwenden':
+    'Apply face swap with the chosen face image to this variant',
+  'Swap-Modell': 'Swap model',
+  Alle: 'All',
+  Größtes: 'Largest',
+  'Aus Gesichtsbild': 'From face image',
+  'Im Bild': 'In image',
+  'Welche Gesichter im Bild getauscht werden': 'Which faces in the image are swapped',
+  'Geschlecht im Gesichtsbild': 'Gender in face image',
+  'Geschlecht im Bild': 'Gender in image',
+  Frauen: 'Women',
+  Männer: 'Men',
+  'Nimmt das größte Gesicht dieses Geschlechts aus dem Gesichtsbild.':
+    'Takes the largest face of this gender from the face image.',
+  'Tauscht im Bild nur Gesichter dieses Geschlechts.': 'Swaps only faces of this gender in the image.',
+  'Vergrößert die Gesichtsmaske nach außen, negativ verkleinert sie, etwa um Bart oder Kinnrand auszusparen.':
+    'Grows the face mask outwards, negative values shrink it, for example to leave out a beard or the jawline.',
+  'Breite des weichen Rands, mit dem das neue Gesicht ins Bild übergeht.':
+    'Width of the soft edge that blends the new face into the image.',
+  'Gesichtserkennung (SCRFD)': 'Face detection (SCRFD)',
+  'Gesichtsmerkmale (ArcFace)': 'Face features (ArcFace)',
   Download: 'Download',
   'Erzeugt eine Variante mit transparentem Hintergrund. Für die Transparenz als PNG exportieren.':
     'Creates a variant with a transparent background. Export as PNG to keep the transparency.',

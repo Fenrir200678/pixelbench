@@ -197,6 +197,7 @@ export function VariantActions({
   canReplay,
   quickUpscale,
   quickDetail,
+  quickFaceSwap,
   onReplay,
   onDismiss,
   onRemove,
@@ -206,6 +207,7 @@ export function VariantActions({
   canReplay: boolean
   quickUpscale?: QuickAction
   quickDetail?: QuickAction
+  quickFaceSwap?: QuickAction
   onReplay: () => void
   onDismiss: () => void
   onRemove: () => void
@@ -265,6 +267,19 @@ export function VariantActions({
         >
           {' '}
           {quickDetail.label}
+        </Button>
+      )}
+      {quickFaceSwap && (
+        <Button
+          id="quick-faceswap"
+          className="secondary compact"
+          icon="swap"
+          title={t('Face Swap mit dem gewählten Gesichtsbild auf diese Variante anwenden')}
+          disabled={!selected || quickFaceSwap.disabled}
+          onClick={quickFaceSwap.run}
+        >
+          {' '}
+          {quickFaceSwap.label}
         </Button>
       )}
       <Button

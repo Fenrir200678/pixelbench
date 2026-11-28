@@ -4,17 +4,19 @@ import { isMainModel, modelKey } from '../../editor/models.js'
 import { tools } from '../../editor/tools.js'
 import type { BackgroundRemoval } from '../../hooks/useBackgroundRemoval.js'
 import type { Detailer } from '../../hooks/useDetailer.js'
+import type { FaceSwap } from '../../hooks/useFaceSwap.js'
 
 import type { Workflow } from '../../hooks/useWorkflow.js'
 import type { Status } from '../../types/api.js'
 import type { Notice, Tool, Work } from '../../types/editor.js'
-import type { Margins, Rect, ReferenceImage } from '../../types/image.js'
+import type { Frame, Margins, Rect, ReferenceImage } from '../../types/image.js'
 import { Button } from '../../ui/Button.js'
 import { Combobox } from '../../ui/Combobox.js'
 import { CollapsibleSection } from '../../ui/CollapsibleSection.js'
 import { setAllSections, useAnySectionOpen } from '../../ui/sectionState.js'
 import { BackgroundFields } from './BackgroundFields.js'
 import { DetailerFields } from './DetailerFields.js'
+import { FaceSwapFields } from './FaceSwapFields.js'
 import { MetadataFields, type MetadataView } from './MetadataFields.js'
 import { ModelFields, ProfileNote } from './ModelFields.js'
 import { SizeFields } from './GeometryFields.js'
@@ -56,6 +58,10 @@ export function Inspector({
   canDetailImage,
   onDetailImage,
   background,
+  faceSwap,
+  faceSwapSource,
+  canFaceSwapImage,
+  onFaceSwapImage,
   children
 }: {
   tool: Tool
@@ -87,6 +93,11 @@ export function Inspector({
   canDetailImage: boolean
   onDetailImage: () => void
   background: BackgroundRemoval
+  faceSwap: FaceSwap
+  /** The shown image: the selected variant or the open image. */
+  faceSwapSource?: Frame
+  canFaceSwapImage: boolean
+  onFaceSwapImage: () => void
   children: ReactNode
 }) {
   const { t } = useTranslation()
@@ -205,6 +216,14 @@ export function Inspector({
             parameters={workflow.parameters}
             canApply={canDetailImage}
             onApply={onDetailImage}
+          />
+        )}
+        {faceSwap.available && (
+          <FaceSwapFields
+            faceSwap={faceSwap}
+            current={faceSwapSource}
+            canApply={canFaceSwapImage}
+            onApply={onFaceSwapImage}
           />
         )}
         {(canRefine || profile?.models.some((slot) => !isMainModel(slot))) && (

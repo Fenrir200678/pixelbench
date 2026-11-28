@@ -13,7 +13,9 @@ export const categories = [
   'controlnet',
   'model_patches',
   'upscale_models',
-  'background_removal'
+  'background_removal',
+  'faceswap',
+  'face_restore'
 ]
 
 const withDefaults = (config: Config): Config => ({

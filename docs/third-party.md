@@ -6,7 +6,7 @@ ComfyUI is a separate prerequisite. Pixelbench does not include, redistribute or
 
 ## Custom nodes
 
-`install.cmd` downloads these custom nodes from GitHub at install time, each at a pinned commit, into `.runtime/custom_nodes`. They are not part of the Pixelbench repository and are not redistributed with it. The pins are in `scripts/setup/manifest.json`. Licenses were read from the `LICENSE` file of each downloaded folder. Check the upstream repository for the current terms.
+`install.cmd` downloads these custom nodes from GitHub at install time, each at a pinned commit, into `.runtime/custom_nodes`. It asks before each download and, if you decline, prints the link and the target path so you can fetch the file later yourself. They are not part of the Pixelbench repository and are not redistributed with it. The pins are in `scripts/setup/manifest.json`. Licenses were read from the `LICENSE` file of each downloaded folder. Check the upstream repository for the current terms.
 
 | Folder                       | Repository                                                                          | Pinned commit | Purpose                          | License           |
 | ---------------------------- | ----------------------------------------------------------------------------------- | ------------- | -------------------------------- | ----------------- |
@@ -31,9 +31,25 @@ Notes:
 - The nodes run inside the private ComfyUI process that Pixelbench starts, not inside Pixelbench itself.
 - Some nodes need extra Python packages (`gguf`, `sentencepiece`, `pillow`, `color-matcher`, `matplotlib`, `mss`, and an OpenCV package). The installer adds only the missing ones into `.runtime/python` with `pip --target`. Your ComfyUI environment is not changed.
 
+## Face swap
+
+The face swap is Pixelbench's own ComfyUI node in `nodes/pixelbench_faceswap` (MIT). It runs the swap, detection and recognition models with [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) and [OpenCV](https://github.com/opencv/opencv) (Apache-2.0), without the insightface package. The installer adds `onnxruntime-gpu` on Windows or `onnxruntime` on macOS, `onnx` and an OpenCV package to `.runtime/python` when they are missing.
+
+Pixelbench does not download the face models. The profile looks for them in the `insightface` and `faceswap` folders of your model roots:
+
+| File | Origin | License |
+| --- | --- | --- |
+| `hyperswap_1a_256.onnx` (also `1b`, `1c`), the default | [facefusion/models-3.3.0](https://huggingface.co/facefusion/models-3.3.0) | ResearchRAIL, research use only |
+| `inswapper_128.onnx` | [deepinsight/insightface](https://github.com/deepinsight/insightface) | Non-commercial research use only |
+| `det_10g.onnx`, `w600k_r50.onnx` | insightface's `buffalo_l` pack | Non-commercial research use only |
+
+The optional restore step runs GPEN-BFR (`gpen_bfr_1024.onnx`, the default, or `gpen_bfr_512` / `gpen_bfr_2048`, from [facefusion/models-3.0.0](https://huggingface.co/facefusion/models-3.0.0); upstream [yangxy/GPEN](https://github.com/yangxy/GPEN), non-commercial) with ONNX Runtime, or loads GFPGAN, CodeFormer or RestoreFormer weights (`.pth`) from the `facerestore_models`, `GFPGAN` and `CodeFormer` folders with [spandrel](https://github.com/chaiNNer-org/spandrel) (MIT), which ComfyUI ships. CodeFormer needs [spandrel_extra_arches](https://github.com/chaiNNer-org/spandrel) (MIT code), which the installer adds to `.runtime/python` without its dependencies. The weights have their own licenses: [GFPGAN](https://github.com/TencentARC/GFPGAN) is Apache-2.0, [CodeFormer](https://github.com/sczhou/CodeFormer) is under the S-Lab License 1.0 for non-commercial use only.
+
+Explicit images are not swapped. The check runs [AdamCodd/vit-base-nsfw-detector](https://huggingface.co/AdamCodd/vit-base-nsfw-detector) (Apache-2.0), whose `onnx/model_int8.onnx` the installer offers to download at commit `8587de9` into `.runtime/models/nsfw`, checked against its SHA-256.
+
 ## Detection models and ONNX Runtime Web
 
-The installer downloads these YOLO detection models for the detailer into `.runtime/models/yolo`, each pinned to a commit and checked against its SHA-256 (see `scripts/setup/manifest.json`). They are not part of the Pixelbench repository and are not redistributed with it.
+The installer offers to download these YOLO detection models for the detailer into `.runtime/models/yolo`, each pinned to a commit and checked against its SHA-256 (see `scripts/setup/manifest.json`). They are not part of the Pixelbench repository and are not redistributed with it.
 
 | File | Source | Origin | License |
 | --- | --- | --- | --- |

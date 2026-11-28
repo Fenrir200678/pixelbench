@@ -24,6 +24,7 @@ import { useVariantActions } from './hooks/useVariantActions.js'
 import { useVariants } from './hooks/useVariants.js'
 import { useWorkflow } from './hooks/useWorkflow.js'
 import { useDetailer } from './hooks/useDetailer.js'
+import { useFaceSwap } from './hooks/useFaceSwap.js'
 import { useInspection } from './hooks/useInspection.js'
 import { useSendSettings, type SendTarget } from './hooks/useSendSettings.js'
 import type { Viewport } from './image/viewport.js'
@@ -71,6 +72,7 @@ export function EditorApp() {
   const maskBox = maskData?.box
   const workflow = useWorkflow(tool, status, work, maskBox, notice)
   const detailer = useDetailer(tool, status, workflow.profile, notice)
+  const faceSwap = useFaceSwap(tool, status, notice)
   const sendSettings = useSendSettings(tool, chooseTool, workflow, status, notice)
   const create = tool === 'create'
   const tools = useCanvasTools({
@@ -95,6 +97,7 @@ export function EditorApp() {
     document,
     workflow,
     detailer,
+    faceSwap,
     variants,
     maskData,
     references: references.items,
@@ -114,6 +117,8 @@ export function EditorApp() {
     canHiresImage,
     canDetailImage,
     detailImage,
+    canFaceSwapImage,
+    faceSwapImage,
     hiresImage,
     background,
     run
@@ -512,6 +517,10 @@ export function EditorApp() {
               canDetailImage={canDetailImage}
               onDetailImage={detailImage}
               background={background}
+              faceSwap={faceSwap}
+              faceSwapSource={displayed}
+              canFaceSwapImage={canFaceSwapImage}
+              onFaceSwapImage={faceSwapImage}
             >
               <RunPanel
                 generation={generation}

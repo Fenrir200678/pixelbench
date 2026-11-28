@@ -109,7 +109,7 @@ export async function installNodes(runtime, nodes) {
  * Installs Python packages into Pixelbench's own folder. The ComfyUI environment stays untouched,
  * and the bridge appends this folder behind ComfyUI's own packages, so ComfyUI's versions win.
  */
-export async function installPackages(python, target, packages) {
+export async function installPackages(python, target, packages, flags = []) {
   await mkdir(target, { recursive: true })
   await show(python, [
     '-m',
@@ -119,6 +119,7 @@ export async function installPackages(python, target, packages) {
     '--target',
     target,
     '--upgrade',
+    ...flags,
     ...packages
   ])
 }

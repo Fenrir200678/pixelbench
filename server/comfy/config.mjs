@@ -14,7 +14,9 @@ export const categories = [
   'controlnet',
   'model_patches',
   'upscale_models',
-  'background_removal'
+  'background_removal',
+  'faceswap',
+  'face_restore'
 ]
 export const memoryModes = {
   balanced: { name: 'Ausgewogen', flags: ['--cache-classic'] },
@@ -45,7 +47,9 @@ export const defaults = {
     controlnet: [],
     model_patches: [],
     upscale_models: [],
-    background_removal: []
+    background_removal: [],
+    faceswap: [],
+    face_restore: []
   }
 }
 const subdirs = {
@@ -57,7 +61,11 @@ const subdirs = {
   controlnet: ['controlnet'],
   model_patches: ['model_patches'],
   upscale_models: ['upscale_models', 'ESRGAN', 'RealESRGAN'],
-  background_removal: ['background_removal']
+  background_removal: ['background_removal'],
+  // Swap, detection and recognition models of the face swap, also from insightface's buffalo_l pack.
+  faceswap: ['insightface', 'faceswap'],
+  // GFPGAN, CodeFormer and RestoreFormer for the face swap's restore step.
+  face_restore: ['facerestore_models', 'GFPGAN', 'CodeFormer']
 }
 
 // Flags Pixelbench sets itself or that would open the private process to the network or to other folders.

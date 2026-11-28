@@ -14,7 +14,8 @@ import type { Frame, ReferenceImage } from '../types/image.js'
 import type { Bridge } from './useBridge.js'
 import type { useDocument } from './useDocument.js'
 import type { Detailer } from './useDetailer.js'
-import { jobStage, useGeneration } from './useGeneration.js'
+import type { FaceSwap } from './useFaceSwap.js'
+import { jobStage, useGeneration, type Stage } from './useGeneration.js'
 import type { useVariants } from './useVariants.js'
 import type { Workflow } from './useWorkflow.js'
 import { useBackgroundRemoval } from './useBackgroundRemoval.js'
@@ -55,6 +56,7 @@ type Inputs = {
   document: Pick<ReturnType<typeof useDocument>, 'work' | 'drawing' | 'importing'>
   workflow: Workflow
   detailer: Detailer
+  faceSwap: FaceSwap
   variants: ReturnType<typeof useVariants>
   maskData?: ReturnType<Mask['get']>
   references: ReferenceImage[]
@@ -69,6 +71,7 @@ export function useEditorGeneration({
   document,
   workflow,
   detailer,
+  faceSwap,
   variants,
   maskData,
   references,
@@ -292,6 +295,40 @@ export function useEditorGeneration({
     ])
   }
 
+  // Face swap on a fixed image or, after a render, on the run's last variant. The whole image keeps its size.
+  function faceSwapStage(source?: Frame): Stage {
+    return jobStage((previous) => {
+      const frame = source ?? previous?.frame
+      if (!frame || !faceSwap.profile || !faceSwap.face) return undefined
+      const crop = { x: 0, y: 0, w: frame.w, h: frame.h }
+      return prepare({
+        source: frame,
+        crop,
+        target: { ...crop, x: frame.x, y: frame.y },
+        size: [frame.w, frame.h],
+        edge: 0,
+        tool: 'upscale',
+        profile: faceSwap.profile,
+        prompt: '',
+        negative: '',
+        seed: 0,
+        parameters: faceSwap.parameters,
+        models: faceSwap.models,
+        references: [faceSwap.face.frame]
+      })
+    })
+  }
+  const swapStages = () => (faceSwap.active ? [faceSwapStage()] : [])
+  const canFaceSwapImage = !jobBlocked && faceSwap.available && faceSwap.ready && Boolean(detailSource)
+
+  function faceSwapImage() {
+    if (canFaceSwapImage && detailSource) void generation.run([faceSwapStage(detailSource)])
+  }
+
+  function quickFaceSwap() {
+    if (canFaceSwapImage && candidate) void generation.run([faceSwapStage(candidate.frame)])
+  }
+
   function quickUpscale() {
     if (candidate && quickRequest && quickProfile && canQuickUpscale)
       runHires(candidate.frame, quickRequest, quickProfile)
@@ -338,11 +375,11 @@ export function useEditorGeneration({
       // The detailer follows the render and the hires fix, with the same prompt, seed and LoRAs.
       const detail = detailer.active ? detailStages(inputs) : []
       if (reuse) {
-        void generation.run([jobStage(() => reuse), ...detail])
+        void generation.run([jobStage(() => reuse), ...detail, ...swapStages()])
         return
       }
       const upscale = jobStage((variant) => variant && hiresJob(variant.frame, variant.prepared.request, profile))
-      void generation.run([jobStage(() => prepare(inputs)), ...(hires ? [upscale] : []), ...detail])
+      void generation.run([jobStage(() => prepare(inputs)), ...(hires ? [upscale] : []), ...detail, ...swapStages()])
       return
     }
     if (!work) return
@@ -387,7 +424,8 @@ export function useEditorGeneration({
           colorMatch: workflow.colorMatchAvailable ? Number(colorMatch) || 0 : 0,
           references: references.slice(0, profile.referenceLimit ?? 1).map((item) => item.frame)
         })
-      )
+      ),
+      ...swapStages()
     ])
   }
 
@@ -407,6 +445,12 @@ export function useEditorGeneration({
     hiresImage,
     canDetailImage,
     detailImage,
+    variantFaceSwap:
+      faceSwap.available && faceSwap.ready
+        ? { label: t('Face Swap'), disabled: !canFaceSwapImage || !candidate, run: quickFaceSwap }
+        : undefined,
+    canFaceSwapImage,
+    faceSwapImage,
     background: { ...background, canRun: canRemoveBackground, run: removeBackground },
     run
   }

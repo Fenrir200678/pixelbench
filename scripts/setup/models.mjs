@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { ui } from './ui.mjs'
+import { confirm, ui } from './ui.mjs'
 
 // Small models that Pixelbench runs itself, outside ComfyUI, such as the detailer's YOLO face detector.
 // They live in .runtime/models, each pinned by URL and SHA-256 in the manifest.
@@ -32,14 +32,26 @@ async function download(model, target) {
   await rename(partial, target)
 }
 
-/** Downloads missing or changed models. A failed download only warns: the feature that needs it stays off. */
+const megabytes = (bytes) => Math.round(bytes / 1e6) + ' MB'
+
+/**
+ * Downloads missing or changed models after asking for each one. A declined or failed download only warns: the
+ * feature that needs it stays off until the installer runs again or the file is put in place by hand.
+ */
 export async function installModels(runtime, models) {
   for (const model of models) {
     const target = join(runtime, 'models', model.file)
     try {
       await mkdir(dirname(target), { recursive: true })
       if (!(await modelPresent(runtime, model))) {
-        ui.info('Downloading ' + model.file + ' (' + Math.round(model.size / 1e6) + ' MB) …')
+        if (!(await confirm('Download ' + model.file + ' (' + megabytes(model.size) + ', ' + model.purpose + ')?'))) {
+          ui.warn('Skipped ' + model.file + '. ' + model.purpose + ' stays unavailable for now.')
+          ui.info('Run the installer again later, or download it yourself:')
+          ui.info(model.url)
+          ui.info('and save it as ' + target)
+          continue
+        }
+        ui.info('Downloading ' + model.file + ' (' + megabytes(model.size) + ') …')
         await download(model, target)
       }
       // The class names next to the model, as <name>.json.
