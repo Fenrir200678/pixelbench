@@ -12,7 +12,6 @@ All notable changes to Pixelbench. Versions follow [Semantic Versioning](https:/
 - **Color correction** for Inpaint (in the Mask section) and Outpaint (under Size) matches the result to the colors of the source image. It needs the KJNodes node `ColorMatchV2`.
 - Hires fix: **Lanczos (no model)** enlarges without an upscale model, faster but softer, so the hires fix also works without any upscale model installed.
 - Tool options on the canvas for the active tool: frame size, ratio lock, full image and automatic crop for the frame; brush size, mask visibility and clearing for masks; brush color and deleting for the drawing layer.
-- **Color picker for the brush**: hold Shift with the brush to get a magnifier with a grid and crosshair, and Shift+click to take the color under the pointer from the working image.
 - A **Save** button next to Generate saves the open image.
 - **Clock** setting in Settings → General: 24-hour or 12-hour times throughout the app. The default follows the browser.
 
