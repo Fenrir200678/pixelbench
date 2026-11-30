@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { isMainModel, modelKey } from '../../editor/models.js'
 import { tools } from '../../editor/tools.js'
 import type { BackgroundRemoval } from '../../hooks/useBackgroundRemoval.js'
+import type { Restoration } from '../../hooks/useRestoration.js'
 import type { Detailer } from '../../hooks/useDetailer.js'
 import type { FaceSwap } from '../../hooks/useFaceSwap.js'
 import type { ControlNet } from '../../hooks/useControlNet.js'
@@ -26,6 +27,7 @@ import { MaskFields } from './MaskFields.js'
 import { LoraFields } from './LoraFields.js'
 import { ModelToggleSections } from './ModelToggle.js'
 import { HiresFields } from './HiresFields.js'
+import { RestorationFields } from './RestorationFields.js'
 import { UpscaleFields } from './UpscaleFields.js'
 import { PromptFields } from './PromptFields.js'
 import { RenderFields, SamplingFields } from './RenderFields.js'
@@ -59,6 +61,7 @@ export function Inspector({
   canDetailImage,
   onDetailImage,
   background,
+  restoration,
   faceSwap,
   faceSwapSource,
   canFaceSwapImage,
@@ -97,6 +100,7 @@ export function Inspector({
   canDetailImage: boolean
   onDetailImage: () => void
   background: BackgroundRemoval
+  restoration: Restoration
   faceSwap: FaceSwap
   /** The shown image: the selected variant or the open image. */
   faceSwapSource?: Frame
@@ -132,6 +136,10 @@ export function Inspector({
       <aside className="inspector" aria-label={t('Bearbeitungseinstellungen')}>
         <div className="inspector-scroll">
           <MetadataFields {...metadata} />
+          <RestorationFields
+            restoration={restoration}
+            source={faceSwapSource && [faceSwapSource.w, faceSwapSource.h]}
+          />
           <UpscaleFields workflow={workflow} work={work} />
           <BackgroundFields background={background} />
         </div>

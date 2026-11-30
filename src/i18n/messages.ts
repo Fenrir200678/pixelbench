@@ -504,6 +504,23 @@ export const english: Record<string, string> = {
   'Das Bild wird mittig auf das neue Seitenverhältnis beschnitten.':
     'The image is cropped from the center to the new aspect ratio.',
   'Lanczos (ohne Modell)': 'Lanczos (no model)',
+  Restaurieren: 'Restore',
+  Reparieren: 'Repair',
+  Kolorieren: 'Colorize',
+  'Schäden reparieren': 'Repair damage',
+  Treue: 'Fidelity',
+  'Stärke der Restore-LoRA. 1 bleibt am nächsten am Foto, 0,5 passt für unscharfe Fotos.':
+    'Strength of the Restore LoRA. 1 stays closest to the photo, 0.5 suits blurry photos.',
+  'Für unscharfe Fotos auf 0,5 senken.': 'Lower to 0.5 for blurry photos.',
+  'Ohne die Restore-LoRA zeichnet Qwen freier neu. „qwen-image-2.1-restore.safetensors“ gehört unter „loras“.':
+    'Without the Restore LoRA, Qwen redraws more freely. "qwen-image-2.1-restore.safetensors" belongs under "loras".',
+  Farbhinweise: 'Color hints',
+  'Optional, z. B. blaues Kleid, rote Backsteinmauer': 'Optional, such as blue dress, red brick wall',
+  'Die gewählte Variante oder das geöffnete Bild restaurieren': 'Restore the selected variant or the open image',
+  'Braucht die Modelle von Qwen-Image 2.1 (Diffusionsmodell, Qwen3-VL-Textencoder und VAE).':
+    'Needs the Qwen-Image 2.1 models (diffusion model, Qwen3-VL text encoder and VAE).',
+  'Zeichnet das Foto mit Qwen-Image 2.1 auf etwa 2 MP neu. Für mehr Auflösung danach hochskalieren.':
+    'Redraws the photo with Qwen-Image 2.1 at about 2 MP. Upscale afterwards for more resolution.',
   Upscaler: 'Upscaler',
   'Kandinsky-Modell': 'Kandinsky model',
   Kreativität: 'Creativity',

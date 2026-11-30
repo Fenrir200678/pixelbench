@@ -10,7 +10,7 @@ A profile is a JSON file in `profiles/`. Its API workflow graph is in `workflows
 | Edit      | Qwen-Image 2.1, Qwen-Image 2.1 Turbo, FLUX.2 [klein] 4B Edit, FLUX.2 [klein] 9B KV Edit, Krea 2 Turbo Edit, Qwen-Image 2.1 Turbo · Fun ControlNet                                    |
 | Inpaint   | SDXL Inpainting, FLUX.1 Fill, Krea 2 Turbo Inpainting, Krea 2 Turbo · LanPaint, FLUX.2 [klein] 9B Inpainting, MOSS-Image Turbo Inpainting, MOSS-Image Turbo · LanPaint, Qwen-Image 2.1 Turbo · Fun ControlNet |
 | Outpaint  | SDXL Inpainting, FLUX.1 Fill, FLUX.2 [klein] 9B KV Outpainting, Qwen-Image 2.1 Turbo · Fun ControlNet                                                                                       |
-| Extras    | Upscaler only, Remove background · BiRefNet                                                                                                               |
+| Extras    | Upscaler only (upscale models, Kandinsky ImageSR), Restore · Qwen-Image 2.1, Remove background · BiRefNet                                                                                                               |
 
 FLUX.2 [klein] 4B Edit is an edit workflow, so outpainting is not available in it. Pick a profile under **Workflow profile** in the inspector. The inspector shows the searched folders for a profile and lists missing files.
 
@@ -139,6 +139,10 @@ You can weight parts of the prompt like in A1111 and Forge: `(word:1.3)` strengt
 - **FLUX.2 klein, Qwen-Image 2.1 and Z-Image**: their LLM text encoders ignore weights. Pixelbench removes the syntax before sending and shows a notice. Without KJNodes the same applies to Krea 2.
 
 Forge's `[word]` is converted to `(word:0.91)` when you take over generation data.
+
+## Photo restoration
+
+The Restore section in Extras uses the `qwen21-restore` profile: the Qwen-Image 2.1 edit graph from `workflows/qwen21.json`, run on the whole image at about 2 MP. It takes the model files chosen for the Qwen-Image 2.1 Edit profile. The repair step adds [`qwen-image-2.1-restore.safetensors`](https://huggingface.co/ausboss/Qwen-Image-2.1-Restore-LoRA) from `loras` when it is present (the step-1250 file works too), with the author's prompt, 25 steps and CFG 1. The colorize step runs the same graph without the LoRA.
 
 ## Upscale models and the hires fix
 

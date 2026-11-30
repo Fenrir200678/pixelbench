@@ -20,6 +20,7 @@ import type { ControlNet } from './useControlNet.js'
 import type { useDocument } from './useDocument.js'
 import type { Detailer } from './useDetailer.js'
 import type { FaceSwap } from './useFaceSwap.js'
+import { restorationStages, useRestoration } from './useRestoration.js'
 import { jobStage, useGeneration, type Stage } from './useGeneration.js'
 import type { useVariants } from './useVariants.js'
 import type { Workflow } from './useWorkflow.js'
@@ -313,6 +314,14 @@ export function useEditorGeneration({
     ])
   }
 
+  // Photo restoration in Extras: repair with the Restore LoRA, then colorize, each a pass over the whole image.
+  const restoration = useRestoration(status, workflow.savedModels, notice)
+  const canRestore = !jobBlocked && restoration.ready && restoration.hasSteps && Boolean(detailSource)
+
+  function restore() {
+    if (canRestore) void generation.run(restorationStages(restoration, detailSource))
+  }
+
   // Face swap on a fixed image or, after a render, on the run's last variant. The whole image keeps its size.
   function faceSwapStage(source?: Frame): Stage {
     return jobStage((previous) => {
@@ -519,6 +528,7 @@ export function useEditorGeneration({
     canFaceSwapImage,
     faceSwapImage,
     background: { ...background, canRun: canRemoveBackground, run: removeBackground },
+    restoration: { ...restoration, canRun: canRestore, run: restore },
     run
   }
 }

@@ -2,6 +2,7 @@ import {
   ArrowDownWideNarrow,
   ArrowLeftRight,
   ArrowUpNarrowWide,
+  Bandage,
   Bell,
   BookOpen,
   Check,
@@ -21,8 +22,8 @@ import {
   FolderOpen,
   Fullscreen,
   Gauge,
-  Hand,
   History,
+  Hand,
   Info,
   Image,
   ImagePlus,
@@ -114,6 +115,7 @@ const icons = {
   info: Info,
   search: Search,
   star: Star,
+  restore: Bandage,
   'sort-newest': ArrowDownWideNarrow,
   'sort-oldest': ArrowUpNarrowWide
 }

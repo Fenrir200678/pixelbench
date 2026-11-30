@@ -124,6 +124,7 @@ export function EditorApp() {
     faceSwapImage,
     hiresImage,
     background,
+    restoration,
     canPreviewControl,
     previewControl,
     run
@@ -525,6 +526,7 @@ export function EditorApp() {
               canDetailImage={canDetailImage}
               onDetailImage={detailImage}
               background={background}
+              restoration={restoration}
               faceSwap={faceSwap}
               faceSwapSource={displayed}
               controlnet={controlnet}

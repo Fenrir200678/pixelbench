@@ -36,6 +36,7 @@
       "files": [
         "qwen_image_2.1_int8_convrot.safetensors",
         "qwen_image_2.1_bf16.safetensors",
+        "qwen-image-2.1-step90000-FP8.safetensors",
         "qwen-image-2.1-step90000-q5_k_m.gguf"
       ]
     },

@@ -236,6 +236,8 @@ export function useWorkflow(
 
   return {
     ...upscaleSettings,
+    // Model choices per profile, for Extras jobs that reuse another profile's files.
+    savedModels: models,
     sessionState,
     sessionChanges,
     restore(next: SessionWorkflow, mode: Tool) {

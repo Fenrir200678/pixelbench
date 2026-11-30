@@ -76,6 +76,13 @@ Extras has three jobs.
 
 **Generation data.** Drop an image on the field at the top of the section, or click the field to choose a file, to read its stored generation data (prompt, negative prompt, seed, settings and raw data). The image appears there as a thumbnail next to its data, and the canvas keeps the open image. The × button clears the field. You can copy values, **Send to canvas** to open the image, or send the settings to Create, Edit or Inpaint (everything except the model). An image dropped on the canvas always opens, as in the other modes, and does not fill this section. Data written by Forge, ComfyUI tools and Pixelbench is readable.
 
+**Restore.** Repairs and colorizes old or worn photos, on the selected variant or the open image. The section has two steps that run in this order:
+
+1. **Repair damage** redraws the photo with Qwen-Image 2.1 Edit and ausboss' [Restore LoRA](https://huggingface.co/ausboss/Qwen-Image-2.1-Restore-LoRA), which removes scratches, dust, fading and grain while keeping the photo close to the original. **Fidelity** is the LoRA strength: 1 stays closest to the photo, 0.5 suits blurry photos. Put `qwen-image-2.1-restore.safetensors` under `loras`. Without it, the step still runs, but Qwen redraws more freely.
+2. **Colorize** runs a second Qwen pass without the LoRA, since the LoRA holds on to the old colors. **Color hints** such as "blue dress, red brick wall" steer the colors; without them the model picks natural, period-appropriate colors, which are a guess.
+
+Both steps use the Qwen-Image 2.1 models chosen for Edit and render at about 2 MP, so small scans grow and large ones shrink. Upscale the result afterwards for more resolution. The LoRA comes under the Qwen research license. It is a redraw, not a recovery: small faces and lettering can come back changed.
+
 **Upscale (upscaler only).** Enlarges the whole working image. There is no prompt. The section has two tabs:
 
 - **Upscale model** enlarges with an upscale model, or with Lanczos if you choose no model. It adds no detail.

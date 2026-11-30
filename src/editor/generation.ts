@@ -176,7 +176,10 @@ export async function prepare(inputs: Inputs): Promise<Prepared> {
   const [w, h] = size
   if (tool === 'upscale') {
     // The server enlarges the whole image, with the plain upscaler or as a hires fix with a create profile.
-    const image = await asBase64(flattened(surface(source), source.w, source.h))
+    // Extras profiles with their own image input, such as the restoration, get it at the generation size.
+    const own = inputs.upscaler === undefined && !inputs.hires
+    const [iw, ih] = own ? size : [source.w, source.h]
+    const image = await asBase64(flattened(surface(source), iw, ih))
     // The face swap sends its face image as a reference.
     const references = await Promise.all((profile.reference ? (inputs.references ?? []) : []).map(referenceImage))
     return {

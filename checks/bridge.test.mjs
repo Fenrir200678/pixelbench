@@ -14,6 +14,7 @@ import { buildGraph, inspect, profiles } from '../server/profiles.mjs'
 import { detectionBoxes, detectionGraph, detectionTerms, detectorFile } from '../server/jobs/detection.mjs'
 import { refinementGraph } from '../server/jobs/refinement.mjs'
 import { inspectSuperResolution } from '../server/profiles/super-resolution.mjs'
+import { colorizeText, findRestoreLora, repairPrompt, restoreSize } from '../src/editor/restoration.ts'
 
 const qwenGguf = 'QwenImage\\qwen-image-2.1-step90000-Q5_K_M.gguf'
 
@@ -738,4 +739,50 @@ test('external ComfyUI is inspected without mutation, unavailable jobs are block
       await rm(state, { recursive: true, force: true })
     }
   }
+})
+
+test('photo restoration runs the Qwen 2.1 edit graph in Extras with the Restore LoRA at about 2 MP', () => {
+  const { definition } = profiles.find(({ definition }) => definition.id === 'qwen21-restore')
+  const lora = 'Qwen\\qwen-image-2.1-restore.safetensors'
+  assert.equal(findRestoreLora([{ file: 'other.safetensors' }, { file: lora }]), lora)
+  assert.equal(
+    findRestoreLora([{ file: 'qwen-image-2.1-restore-1250.safetensors' }]),
+    'qwen-image-2.1-restore-1250.safetensors'
+  )
+  // Qwen renders at multiples of 32, the result keeps the exact aspect ratio of the photo.
+  const { result, generation: size } = restoreSize(1000, 667)
+  assert.ok(size.every((n) => n % 32 === 0))
+  assert.ok(Math.abs(result[0] * result[1] - 2 * 1024 * 1024) < 2 * 1024 * 1024 * 0.01)
+  assert.ok(Math.abs(result[0] / result[1] - 1000 / 667) < 0.002)
+  assert.ok(size.every((n, i) => Math.abs(n - result[i]) <= 16))
+  const wide = restoreSize(8000, 1000)
+  assert.ok([...wide.result, ...wide.generation].every((n) => n <= 2048 && n >= 256))
+  const profile = {
+    ...definition,
+    models: [],
+    choices: { sampler: ['euler'], scheduler: ['simple'] },
+    loraCatalog: [lora]
+  }
+  const data = {
+    tool: 'upscale',
+    prompt: repairPrompt,
+    seed: 3,
+    size,
+    image: png(...size),
+    loras: [{ name: lora, strength: 0.5 }]
+  }
+  const { graph, files } = buildGraph(profile, data, 'job')
+  assert.equal(graph.image.inputs.image, 'job/image.png')
+  assert.equal(graph.encode.inputs.prompt, repairPrompt)
+  assert.deepEqual(graph.lora1.inputs, { model: ['unet', 0], lora_name: lora, strength_model: 0.5 })
+  assert.equal(graph.sample.inputs.steps, 25)
+  assert.equal(graph.sample.inputs.cfg, 1)
+  assert.equal(graph.upscaleSource, undefined)
+  assert.deepEqual(
+    files.map(({ name }) => name),
+    ['image.png']
+  )
+  // The image file is written at the generation size, which the payload check enforces.
+  assert.equal(files[0].size, size)
+  assert.match(colorizeText(' blue dress '), /Colors: blue dress$/)
 })

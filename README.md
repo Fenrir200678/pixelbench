@@ -23,8 +23,9 @@ Pixelbench is a local image editor for Windows and for Macs with Apple Silicon. 
 - ControlNet with up to three units per job (preprocessors, Pixel Perfect, preview maps, hires fix and detailer support) for SDXL, Z-Image, Z-Image Turbo and Qwen-Image 2.1.
 - Detailer (YOLO in the browser or SAM3) that finds objects and redraws them in more detail, with its own sampling settings if wanted.
 - Face swap with hyperswap or inswapper and optional GPEN, GFPGAN or CodeFormer restoration.
+- Restore old photos: repair scratches, dust and fading with Qwen-Image 2.1 and a Restore LoRA, then colorize them.
 - Remove the background of an image with BiRefNet.
-- Upscale with an upscale model or Lanczos, and view the metadata stored in PNG files (Automatic1111's PNG info).
+- Upscale with an upscale model, the generative Kandinsky ImageSR 2.0 or Lanczos, and view the metadata stored in PNG files (Automatic1111's PNG info).
 - Variants strip, before/after compare, Lightbox previewing, undo and redo, prompt history with favorites, image adjustments with live histogram, LoRAs and per-component model selection.
 - Profiles are plain JSON files in `profiles/` that point to ComfyUI API workflows in `workflows/`.
 
