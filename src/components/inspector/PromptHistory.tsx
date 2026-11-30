@@ -1,11 +1,25 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode
+} from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { tools } from '../../editor/tools.js'
 import { messageOf } from '../../helpers/async.js'
 import { readStorage, writeStorage } from '../../helpers/storage.js'
 import { useFormatTime } from '../../helpers/time.js'
-import { removePrompt, restorePrompt, usePromptHistory, type PromptEntry } from '../../settings/promptHistory.js'
+import {
+  removePrompt,
+  restorePrompt,
+  setPromptFavorite,
+  usePromptHistory,
+  type PromptEntry
+} from '../../settings/promptHistory.js'
 import type { Notice } from '../../types/editor.js'
 import { Button } from '../../ui/Button.js'
 import { Icon } from '../../ui/Icon.js'
@@ -14,6 +28,7 @@ import { Icon } from '../../ui/Icon.js'
 const minQuery = 2
 const sortKey = 'pixelbench-prompt-history-sort'
 type Sort = 'newest' | 'oldest'
+type Tab = 'all' | 'favorites'
 // Space between the panel and the inspector, and to the window edges.
 const gap = 6
 const panelWidth = 400
@@ -37,19 +52,23 @@ export function PromptHistory({ onApply, notice }: { onApply: (entry: PromptEntr
   const formatTime = useFormatTime()
   const history = usePromptHistory()
   const [position, setPosition] = useState<CSSProperties>()
+  const [tab, setTab] = useState<Tab>('all')
   const [query, setQuery] = useState('')
+  const [activeId, setActiveId] = useState<string>()
   const [sort, setSort] = useState<Sort>(() =>
     readStorage<unknown>(sortKey, 'newest') === 'oldest' ? 'oldest' : 'newest'
   )
-  // The last deleted entry, until the panel closes or the next one is deleted.
-  const [removed, setRemoved] = useState<{ entry: PromptEntry; index: number }>()
+  // The last deleted entry, until the panel closes, the tab changes, or another one is deleted.
+  const [removed, setRemoved] = useState<{ entry: PromptEntry; index: number; tabIndex: number }>()
   const button = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
+  const tabList = useRef<HTMLDivElement>(null)
   const open = position !== undefined
 
   function close(focus = false) {
     setPosition(undefined)
     setQuery('')
+    setActiveId(undefined)
     setRemoved(undefined)
     if (focus) button.current?.focus()
   }
@@ -83,14 +102,41 @@ export function PromptHistory({ onApply, notice }: { onApply: (entry: PromptEntr
     }
   }, [open])
 
+  const entries = history?.enabled ? history.entries : []
+  const favorites = entries.filter((entry) => entry.favorite)
+  const scoped = tab === 'favorites' ? favorites : entries
+  const trimmed = query.trim()
+  const search = trimmed.length >= minQuery ? trimmed.toLowerCase() : ''
+  const ordered = sort === 'newest' ? scoped : [...scoped].reverse()
+  const shown = search
+    ? ordered.filter((entry) => (entry.prompt + '\n' + entry.negative).toLowerCase().includes(search))
+    : ordered
+  // While searching, the first match is ready for Enter; ArrowDown/ArrowUp move through any visible list.
+  const activeEntry =
+    (activeId ? shown.find((entry) => entry.id === activeId) : undefined) ?? (search ? shown[0] : undefined)
+  const activeEntryId = activeEntry?.id
+
+  useLayoutEffect(() => {
+    if (!open || !activeEntryId) return
+    panel.current?.querySelector<HTMLElement>('[data-active="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [open, activeEntryId])
+
   if (!history?.enabled) return null
-  const entries = history.entries
 
   async function remove(entry: PromptEntry) {
     const index = entries.indexOf(entry)
+    const tabIndex = scoped.indexOf(entry)
     try {
       await removePrompt(entry.id)
-      setRemoved({ entry, index })
+      setRemoved({ entry, index, tabIndex })
+    } catch (error) {
+      notice(messageOf(error))
+    }
+  }
+
+  async function toggleFavorite(entry: PromptEntry) {
+    try {
+      await setPromptFavorite(entry.id, !entry.favorite)
     } catch (error) {
       notice(messageOf(error))
     }
@@ -106,26 +152,64 @@ export function PromptHistory({ onApply, notice }: { onApply: (entry: PromptEntr
     }
   }
 
+  function selectTab(next: Tab) {
+    if (next === tab) return
+    setTab(next)
+    setActiveId(undefined)
+    setRemoved(undefined)
+  }
+
+  function applyEntry(entry: PromptEntry) {
+    close()
+    onApply(entry)
+  }
+
+  function handleSearchKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing || !shown.length) return
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      const currentIndex = activeEntry ? shown.indexOf(activeEntry) : -1
+      const nextIndex =
+        currentIndex === -1
+          ? event.key === 'ArrowDown'
+            ? 0
+            : shown.length - 1
+          : (currentIndex + (event.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length
+      setActiveId(shown[nextIndex].id)
+    } else if (event.key === 'Enter' && activeEntry) {
+      event.preventDefault()
+      applyEntry(activeEntry)
+    }
+  }
+
+  function moveTab(event: ReactKeyboardEvent, current: Tab) {
+    const order: Tab[] = ['all', 'favorites']
+    let nextIndex = -1
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      const step = event.key === 'ArrowRight' ? 1 : -1
+      nextIndex = (order.indexOf(current) + step + order.length) % order.length
+    } else if (event.key === 'Home') nextIndex = 0
+    else if (event.key === 'End') nextIndex = order.length - 1
+    if (nextIndex === -1) return
+    event.preventDefault()
+    selectTab(order[nextIndex])
+    tabList.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus()
+  }
+
   function toggleSort() {
     const next = sort === 'newest' ? 'oldest' : 'newest'
     setSort(next)
     writeStorage(sortKey, next)
   }
 
-  const trimmed = query.trim()
-  const search = trimmed.length >= minQuery ? trimmed.toLowerCase() : ''
-  const ordered = sort === 'newest' ? entries : [...entries].reverse()
-  const shown = search
-    ? ordered.filter((entry) => (entry.prompt + '\n' + entry.negative).toLowerCase().includes(search))
-    : ordered
   // Without a search, the undo row stays where the entry was, in either order.
   const undoAt = !removed
     ? -1
     : search
       ? 0
       : sort === 'newest'
-        ? Math.min(removed.index, shown.length)
-        : Math.max(0, shown.length - removed.index)
+        ? Math.min(removed.tabIndex, shown.length)
+        : Math.max(0, shown.length - removed.tabIndex)
 
   const undoRow = removed && (
     <li key="removed" className="prompt-history-removed" role="status">
@@ -163,7 +247,7 @@ export function PromptHistory({ onApply, notice }: { onApply: (entry: PromptEntr
             <header>
               <h2 id="prompt-history-title">{t('Prompt-Verlauf')}</h2>
               <span className="prompt-history-count">
-                {search ? t('{{shown}} von {{total}}', { shown: shown.length, total: entries.length }) : entries.length}
+                {search ? t('{{shown}} von {{total}}', { shown: shown.length, total: scoped.length }) : ''}
               </span>
               <Button
                 id="prompt-history-sort"
@@ -180,48 +264,96 @@ export function PromptHistory({ onApply, notice }: { onApply: (entry: PromptEntr
                 onClick={() => close(true)}
               />
             </header>
-            {entries.length > 0 && (
-              <div className="prompt-history-search">
-                <Icon name="search" />
-                <input
-                  id="prompt-history-search"
-                  type="search"
-                  placeholder={t('Prompts durchsuchen')}
-                  aria-label={t('Prompts durchsuchen')}
-                  aria-controls="prompt-history-list"
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-              </div>
-            )}
-            <ul id="prompt-history-list" data-searching={Boolean(search) || undefined}>
-              {shown.map((entry, index) => (
-                <HistoryEntry
-                  key={entry.id}
-                  before={index === undoAt ? undoRow : undefined}
-                  entry={entry}
-                  search={search}
-                  time={formatTime(entry.at, { date: true })}
-                  onApply={() => {
-                    close()
-                    onApply(entry)
-                  }}
-                  onRemove={() => void remove(entry)}
-                />
-              ))}
-              {undoAt === shown.length && undoRow}
-            </ul>
-            {!shown.length && !removed && (
-              <p className="prompt-history-empty">
-                {t(
-                  search
-                    ? 'Kein passender Prompt.'
-                    : 'Noch keine Prompts. Jede Generierung speichert ihren Prompt hier.'
-                )}
-              </p>
-            )}
+            <div
+              ref={tabList}
+              className="prompt-history-tabs"
+              role="tablist"
+              aria-label={t('Ansicht im Prompt-Verlauf')}
+            >
+              <button
+                id="prompt-history-tab-all"
+                type="button"
+                role="tab"
+                aria-selected={tab === 'all'}
+                aria-controls="prompt-history-tabpanel"
+                tabIndex={tab === 'all' ? 0 : -1}
+                onClick={() => selectTab('all')}
+                onKeyDown={(event) => moveTab(event, 'all')}
+              >
+                <span>{t('Alle')}</span>
+                <span className="prompt-history-tab-count">{entries.length}</span>
+              </button>
+              <button
+                id="prompt-history-tab-favorites"
+                type="button"
+                role="tab"
+                data-tab="favorites"
+                aria-selected={tab === 'favorites'}
+                aria-controls="prompt-history-tabpanel"
+                tabIndex={tab === 'favorites' ? 0 : -1}
+                onClick={() => selectTab('favorites')}
+                onKeyDown={(event) => moveTab(event, 'favorites')}
+              >
+                <Icon name="star" />
+                <span>{t('Favoriten')}</span>
+                <span className="prompt-history-tab-count">{favorites.length}</span>
+              </button>
+            </div>
+            <div
+              id="prompt-history-tabpanel"
+              className="prompt-history-body"
+              role="tabpanel"
+              aria-labelledby={tab === 'all' ? 'prompt-history-tab-all' : 'prompt-history-tab-favorites'}
+            >
+              {(scoped.length > 0 || query.length > 0) && (
+                <div className="prompt-history-search">
+                  <Icon name="search" />
+                  <input
+                    id="prompt-history-search"
+                    type="search"
+                    placeholder={t('Prompts durchsuchen')}
+                    aria-label={t('Prompts durchsuchen')}
+                    aria-controls="prompt-history-list"
+                    aria-activedescendant={activeEntryId ? `prompt-history-entry-${activeEntryId}` : undefined}
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={query}
+                    onChange={(event) => {
+                      setQuery(event.target.value)
+                      setActiveId(undefined)
+                    }}
+                    onKeyDown={handleSearchKeyDown}
+                  />
+                </div>
+              )}
+              <ul id="prompt-history-list" data-searching={Boolean(search) || undefined}>
+                {shown.map((entry, index) => (
+                  <HistoryEntry
+                    key={entry.id}
+                    before={index === undoAt ? undoRow : undefined}
+                    entry={entry}
+                    active={entry.id === activeEntryId}
+                    search={search}
+                    time={formatTime(entry.at, { date: true })}
+                    onApply={() => applyEntry(entry)}
+                    onToggleFavorite={() => void toggleFavorite(entry)}
+                    onRemove={() => void remove(entry)}
+                  />
+                ))}
+                {undoAt === shown.length && undoRow}
+              </ul>
+              {!shown.length && !removed && (
+                <p className="prompt-history-empty">
+                  {t(
+                    search
+                      ? 'Kein passender Prompt.'
+                      : tab === 'favorites'
+                        ? 'Noch keine Favoriten. Markiere einen Prompt mit dem Stern, um ihn hier zu behalten.'
+                        : 'Noch keine Prompts. Jede Generierung speichert ihren Prompt hier.'
+                  )}
+                </p>
+              )}
+            </div>
           </div>,
           document.body
         )}
@@ -246,25 +378,35 @@ function Highlight({ text, search }: { text: string; search: string }) {
 
 function HistoryEntry({
   entry,
+  active,
   search,
   time,
   before,
   onApply,
+  onToggleFavorite,
   onRemove
 }: {
   entry: PromptEntry
+  active: boolean
   search: string
   time: string
   before?: ReactNode
   onApply: () => void
+  onToggleFavorite: () => void
   onRemove: () => void
 }) {
   const { t } = useTranslation()
   const tool = tools[entry.tool]
+  const favoriteLabel = t(entry.favorite ? 'Aus Favoriten entfernen' : 'Als Favorit markieren')
   return (
     <>
       {before}
-      <li className="prompt-history-entry">
+      <li
+        id={`prompt-history-entry-${entry.id}`}
+        className="prompt-history-entry"
+        data-active={active || undefined}
+        data-favorite={entry.favorite || undefined}
+      >
         <button type="button" className="prompt-history-apply" title={entry.prompt} onClick={onApply}>
           <span className="prompt-history-text">
             <Highlight text={entry.prompt} search={search} />
@@ -283,8 +425,16 @@ function HistoryEntry({
           </span>
         </button>
         <Button
+          className="quiet compact icon prompt-history-favorite"
+          icon="star"
+          aria-pressed={Boolean(entry.favorite)}
+          aria-label={favoriteLabel}
+          title={favoriteLabel}
+          onClick={onToggleFavorite}
+        />
+        <Button
           className="quiet compact icon prompt-history-remove"
-          icon="close"
+          icon="trash"
           aria-label={t('Prompt aus dem Verlauf löschen')}
           title={t('Prompt aus dem Verlauf löschen')}
           onClick={onRemove}

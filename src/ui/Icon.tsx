@@ -50,6 +50,7 @@ import {
   SlidersVertical,
   Sparkles,
   SquareDashed,
+  Star,
   Terminal,
   Trash2,
   Undo2,
@@ -112,6 +113,7 @@ const icons = {
   plug: Plug,
   info: Info,
   search: Search,
+  star: Star,
   'sort-newest': ArrowDownWideNarrow,
   'sort-oldest': ArrowUpNarrowWide
 }

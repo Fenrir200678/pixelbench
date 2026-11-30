@@ -1,22 +1,106 @@
 {
   "types": [
-    { "id": "canny", "label": "Canny", "keywords": "canny", "union": "canny/lineart/anime_lineart/mlsd", "preprocessor": "canny" },
-    { "id": "depth", "label": "Depth", "keywords": "depth", "union": "depth", "preprocessor": "depth_anything_v2" },
-    { "id": "openpose", "label": "OpenPose", "keywords": "pose", "union": "openpose", "preprocessor": "dw_openpose_full" },
-    { "id": "lineart", "label": "Lineart", "keywords": "lineart|line_art", "union": "canny/lineart/anime_lineart/mlsd", "preprocessor": "lineart_realistic" },
-    { "id": "softedge", "label": "SoftEdge", "keywords": "softedge|soft_edge|hed|pidi|teed", "union": "hed/pidi/scribble/ted", "preprocessor": "softedge_pidinet" },
-    { "id": "scribble", "label": "Scribble", "keywords": "scribble|sketch", "union": "hed/pidi/scribble/ted", "preprocessor": "scribble_pidinet" },
-    { "id": "mlsd", "label": "MLSD", "keywords": "mlsd", "union": "canny/lineart/anime_lineart/mlsd", "preprocessor": "mlsd" },
-    { "id": "normal", "label": "NormalMap", "keywords": "normal", "union": "normal", "preprocessor": "normal_bae" },
-    { "id": "seg", "label": "Segmentation", "keywords": "seg", "union": "segment", "preprocessor": "seg_ofade20k" },
-    { "id": "shuffle", "label": "Shuffle", "keywords": "shuffle", "union": "auto", "preprocessor": "shuffle" },
-    { "id": "tile", "label": "Tile", "keywords": "tile|blur", "union": "tile", "preprocessor": "tile_resample" }
+    {
+      "id": "canny",
+      "label": "Canny",
+      "hint": "Scharfe Kanten: gut für klare Konturen, Architektur und präzise Formen",
+      "keywords": "canny",
+      "union": "canny/lineart/anime_lineart/mlsd",
+      "preprocessor": "canny"
+    },
+    {
+      "id": "depth",
+      "label": "Depth",
+      "hint": "Tiefenkarte: bewahrt räumliche Tiefe, Vorder- und Hintergrund",
+      "keywords": "depth",
+      "union": "depth",
+      "preprocessor": "depth_anything_v2"
+    },
+    {
+      "id": "openpose",
+      "label": "OpenPose",
+      "hint": "Körperhaltung: übernimmt Pose, Hände und Gesicht von Personen",
+      "keywords": "pose",
+      "union": "openpose",
+      "preprocessor": "dw_openpose_full"
+    },
+    {
+      "id": "lineart",
+      "label": "Lineart",
+      "hint": "Feine Linienzeichnung: gut für Illustrationen, Porträts und saubere Umrisse",
+      "keywords": "lineart|line_art",
+      "union": "canny/lineart/anime_lineart/mlsd",
+      "preprocessor": "lineart_realistic"
+    },
+    {
+      "id": "softedge",
+      "label": "SoftEdge",
+      "hint": "Weiche Kanten: flexibler als Canny, gut für natürliche Formen und Umstyling",
+      "keywords": "softedge|soft_edge|hed|pidi|teed",
+      "union": "hed/pidi/scribble/ted",
+      "preprocessor": "softedge_pidinet"
+    },
+    {
+      "id": "scribble",
+      "label": "Scribble",
+      "hint": "Grobe Skizze: lässt dem Modell viel Freiheit für Details aus einer Skizze",
+      "keywords": "scribble|sketch",
+      "union": "hed/pidi/scribble/ted",
+      "preprocessor": "scribble_pidinet"
+    },
+    {
+      "id": "mlsd",
+      "label": "MLSD",
+      "hint": "Gerade Linien: ideal für Räume, Gebäude und geometrische Perspektiven",
+      "keywords": "mlsd",
+      "union": "canny/lineart/anime_lineart/mlsd",
+      "preprocessor": "mlsd"
+    },
+    {
+      "id": "normal",
+      "label": "NormalMap",
+      "hint": "Oberflächennormale: bewahrt 3D-Oberflächenstruktur, Relief und Lichteinfall",
+      "keywords": "normal",
+      "union": "normal",
+      "preprocessor": "normal_bae"
+    },
+    {
+      "id": "seg",
+      "label": "Segmentation",
+      "hint": "Farbcodierte Bildbereiche: steuert, wo welche Objekte und Zonen liegen",
+      "keywords": "seg",
+      "union": "segment",
+      "preprocessor": "seg_ofade20k"
+    },
+    {
+      "id": "shuffle",
+      "label": "Shuffle",
+      "hint": "Verwirbelte Farb- und Stilvorlage: überträgt Farben und Stimmung ohne starre Komposition",
+      "keywords": "shuffle",
+      "union": "auto",
+      "preprocessor": "shuffle"
+    },
+    {
+      "id": "tile",
+      "label": "Tile",
+      "hint": "Details und Struktur: gut zum Hochskalieren, Verfeinern und Bewahren von Farben",
+      "keywords": "tile|blur",
+      "union": "tile",
+      "preprocessor": "tile_resample"
+    }
   ],
   "preprocessors": [
-    { "id": "none", "label": "Keiner", "types": [], "forge": ["None", "none"] },
+    {
+      "id": "none",
+      "label": "Keiner",
+      "hint": "Keine Vorverarbeitung — verwendet das Steuerbild direkt als fertige Karte",
+      "types": [],
+      "forge": ["None", "none"]
+    },
     {
       "id": "invert",
       "label": "Invertieren (weißer Hintergrund, schwarze Linien)",
+      "hint": "Kehrt Hell und Dunkel um — für eigene Skizzen oder Linienzeichnungen auf weißem Hintergrund",
       "types": ["canny", "lineart", "softedge", "scribble", "mlsd"],
       "node": "ImageInvert",
       "forge": ["invert (from white bg & black line)", "invert"]
@@ -24,26 +108,61 @@
     {
       "id": "canny",
       "label": "canny",
+      "hint": "Klassische Kantenerkennung — scharfe, präzise Konturen für Architektur, Objekte und klare Umrisse",
       "types": ["canny"],
       "node": "CannyEdgePreprocessor",
       "resolution": true,
-      "a": { "input": "low_threshold", "label": "Untere Schwelle", "min": 1, "max": 255, "step": 1, "default": 100 },
-      "b": { "input": "high_threshold", "label": "Obere Schwelle", "min": 1, "max": 255, "step": 1, "default": 200 },
+      "a": {
+        "input": "low_threshold",
+        "label": "Untere Schwelle",
+        "hint": "Ab welcher Kantenstärke schwache Kanten noch mitgenommen werden. Niedriger = mehr feine Linien.",
+        "min": 1,
+        "max": 255,
+        "step": 1,
+        "default": 100
+      },
+      "b": {
+        "input": "high_threshold",
+        "label": "Obere Schwelle",
+        "hint": "Ab welcher Kantenstärke Kanten sicher erkannt werden. Höher = nur noch starke Hauptkonturen.",
+        "min": 1,
+        "max": 255,
+        "step": 1,
+        "default": 200
+      },
       "forge": ["canny"]
     },
     {
       "id": "canny_core",
       "label": "canny",
+      "hint": "Klassische Kantenerkennung (ComfyUI-Kern) — scharfe, präzise Konturen für klare Umrisse",
       "types": ["canny"],
       "node": "Canny",
       "fallback": "canny",
-      "a": { "input": "low_threshold", "label": "Untere Schwelle", "min": 0.01, "max": 0.99, "step": 0.01, "default": 0.4 },
-      "b": { "input": "high_threshold", "label": "Obere Schwelle", "min": 0.01, "max": 0.99, "step": 0.01, "default": 0.8 },
+      "a": {
+        "input": "low_threshold",
+        "label": "Untere Schwelle",
+        "hint": "Ab welcher Kantenstärke schwache Kanten noch mitgenommen werden. Niedriger = mehr feine Linien.",
+        "min": 0.01,
+        "max": 0.99,
+        "step": 0.01,
+        "default": 0.4
+      },
+      "b": {
+        "input": "high_threshold",
+        "label": "Obere Schwelle",
+        "hint": "Ab welcher Kantenstärke Kanten sicher erkannt werden. Höher = nur noch starke Hauptkonturen.",
+        "min": 0.01,
+        "max": 0.99,
+        "step": 0.01,
+        "default": 0.8
+      },
       "forge": []
     },
     {
       "id": "depth_anything_v2",
       "label": "depth_anything_v2",
+      "hint": "Sehr genaue Tiefenkarte mit feinen Details — beste Allround-Wahl für komplexe Szenen und Porträts",
       "download": true,
       "types": ["depth"],
       "node": "DepthAnythingV2Preprocessor",
@@ -54,6 +173,7 @@
     {
       "id": "depth_midas",
       "label": "depth_midas",
+      "hint": "Schnelle, weiche Tiefenkarte — gut für grobe Tiefenstaffelung ohne zu strenge Feindetails",
       "download": true,
       "types": ["depth"],
       "node": "MiDaS-DepthMapPreprocessor",
@@ -64,6 +184,7 @@
     {
       "id": "depth_zoe",
       "label": "depth_zoe",
+      "hint": "Metrische Tiefenschätzung — gut für realistische Distanzen in Innen- und Außenräumen",
       "download": true,
       "types": ["depth"],
       "node": "Zoe-DepthMapPreprocessor",
@@ -73,6 +194,7 @@
     {
       "id": "dw_openpose_full",
       "label": "dw_openpose_full",
+      "hint": "Erkennt Körper, Hände und Gesicht sehr zuverlässig — beste Wahl für vollständige Personenposen",
       "download": true,
       "types": ["openpose"],
       "node": "DWPreprocessor",
@@ -90,6 +212,7 @@
     {
       "id": "openpose",
       "label": "openpose",
+      "hint": "Klassische Körperpose ohne Hände und Gesicht — gut, wenn nur die grobe Haltung zählt",
       "download": true,
       "types": ["openpose"],
       "node": "OpenposePreprocessor",
@@ -100,6 +223,7 @@
     {
       "id": "openpose_face",
       "label": "openpose_face",
+      "hint": "Körperpose mit Gesichtspunkten — gut für Porträts und Ausdruck ohne Handvorgabe",
       "download": true,
       "types": ["openpose"],
       "node": "OpenposePreprocessor",
@@ -110,6 +234,7 @@
     {
       "id": "openpose_faceonly",
       "label": "openpose_faceonly",
+      "hint": "Nur Gesichtspunkte — steuert Blickrichtung und Mimik, lässt den Körper frei",
       "download": true,
       "types": ["openpose"],
       "node": "OpenposePreprocessor",
@@ -120,6 +245,7 @@
     {
       "id": "openpose_hand",
       "label": "openpose_hand",
+      "hint": "Körperpose mit Händen — gut für Gesten, während das Gesicht frei bleibt",
       "download": true,
       "types": ["openpose"],
       "node": "OpenposePreprocessor",
@@ -130,6 +256,7 @@
     {
       "id": "openpose_full",
       "label": "openpose_full",
+      "hint": "Klassisches OpenPose für Körper, Hände und Gesicht",
       "download": true,
       "types": ["openpose"],
       "node": "OpenposePreprocessor",
@@ -140,6 +267,7 @@
     {
       "id": "lineart_realistic",
       "label": "lineart_realistic",
+      "hint": "Feine, detaillierte Linienzeichnung — ideal für realistische Fotos, Porträts und Umstyling",
       "download": true,
       "types": ["lineart"],
       "node": "LineArtPreprocessor",
@@ -150,6 +278,7 @@
     {
       "id": "lineart_coarse",
       "label": "lineart_coarse",
+      "hint": "Gröbere Linien mit weniger Textur — lässt dem Modell mehr Spielraum als lineart_realistic",
       "download": true,
       "types": ["lineart"],
       "node": "LineArtPreprocessor",
@@ -160,6 +289,7 @@
     {
       "id": "lineart_anime",
       "label": "lineart_anime",
+      "hint": "Saubere, kontrastreiche Outlines — optimiert für Anime, Manga und Illustrationen",
       "download": true,
       "types": ["lineart"],
       "node": "AnimeLineArtPreprocessor",
@@ -169,16 +299,34 @@
     {
       "id": "lineart_standard",
       "label": "lineart_standard",
+      "hint": "Schneller klassischer Linienfilter — gut für fertige Schwarz-auf-Weiß-Zeichnungen ohne KI-Modell",
       "types": ["lineart"],
       "node": "LineartStandardPreprocessor",
       "resolution": true,
-      "a": { "input": "guassian_sigma", "label": "Gauß-Sigma", "min": 0, "max": 100, "step": 0.1, "default": 6 },
-      "b": { "input": "intensity_threshold", "label": "Intensitätsschwelle", "min": 0, "max": 16, "step": 1, "default": 8 },
+      "a": {
+        "input": "guassian_sigma",
+        "label": "Gauß-Sigma",
+        "hint": "Stärke der Weichzeichnung vor der Linienerkennung. Höher = glattere, dickere Linien und weniger Rauschen.",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 6
+      },
+      "b": {
+        "input": "intensity_threshold",
+        "label": "Intensitätsschwelle",
+        "hint": "Helligkeitsschwelle für erkannte Linien. Höher = kräftigere, kontrastreichere Linien.",
+        "min": 0,
+        "max": 16,
+        "step": 1,
+        "default": 8
+      },
       "forge": ["lineart_standard (from white bg & black line)", "lineart_standard"]
     },
     {
       "id": "softedge_pidinet",
       "label": "softedge_pidinet",
+      "hint": "Saubere, weiche Kanten — guter Allrounder für natürliches Umstyling ohne starre Linien",
       "download": true,
       "types": ["softedge"],
       "node": "PiDiNetPreprocessor",
@@ -189,6 +337,7 @@
     {
       "id": "softedge_pidisafe",
       "label": "softedge_pidisafe",
+      "hint": "Wie pidinet, aber geglättet und robuster gegen Rauschen — weniger Artefakte bei unruhigen Bildern",
       "download": true,
       "types": ["softedge"],
       "node": "PiDiNetPreprocessor",
@@ -199,6 +348,7 @@
     {
       "id": "softedge_hed",
       "label": "softedge_hed",
+      "hint": "Weiche Kanten mit mehr Schattierungsdetails — gut für malerische Ergebnisse und Farbwechsel",
       "download": true,
       "types": ["softedge"],
       "node": "HEDPreprocessor",
@@ -209,6 +359,7 @@
     {
       "id": "softedge_hedsafe",
       "label": "softedge_hedsafe",
+      "hint": "Geglättete HED-Kanten — reduziert Bildrauschen und verhindert überzeichnete Konturen",
       "download": true,
       "types": ["softedge"],
       "node": "HEDPreprocessor",
@@ -219,16 +370,26 @@
     {
       "id": "softedge_teed",
       "label": "softedge_teed",
+      "hint": "Sehr feine, saubere weiche Kanten — gut für detaillierte Motive mit natürlichen Übergängen",
       "download": true,
       "types": ["softedge"],
       "node": "TEEDPreprocessor",
       "resolution": true,
-      "a": { "input": "safe_steps", "label": "Sichere Schritte", "min": 0, "max": 10, "step": 1, "default": 2 },
+      "a": {
+        "input": "safe_steps",
+        "label": "Sichere Schritte",
+        "hint": "Anzahl der Glättungsdurchgänge. Höher = weichere Kanten mit weniger Bildrauschen.",
+        "min": 0,
+        "max": 10,
+        "step": 1,
+        "default": 2
+      },
       "forge": ["softedge_teed"]
     },
     {
       "id": "scribble_pidinet",
       "label": "scribble_pidinet",
+      "hint": "Wandelt Fotos in lockere Skizzenlinien um — gut für freie Neuinterpretationen",
       "download": true,
       "types": ["scribble"],
       "node": "Scribble_PiDiNet_Preprocessor",
@@ -239,6 +400,7 @@
     {
       "id": "scribble_hed",
       "label": "scribble_hed",
+      "hint": "Erzeugt kräftige, handgezeichnet wirkende Skizzen aus einem Bild — mehr Freiheit als SoftEdge",
       "download": true,
       "types": ["scribble"],
       "node": "FakeScribblePreprocessor",
@@ -249,26 +411,53 @@
     {
       "id": "scribble_xdog",
       "label": "scribble_xdog",
+      "hint": "Schneller Kontrast-Skizzenfilter ohne KI-Modell — Stärke über die XDoG-Schwelle steuerbar",
       "types": ["scribble"],
       "node": "Scribble_XDoG_Preprocessor",
       "resolution": true,
-      "a": { "input": "threshold", "label": "XDoG-Schwelle", "min": 1, "max": 64, "step": 1, "default": 32 },
+      "a": {
+        "input": "threshold",
+        "label": "XDoG-Schwelle",
+        "hint": "Empfindlichkeit der Skizzenerkennung. Niedriger = mehr Details, höher = nur kräftige Hauptlinien.",
+        "min": 1,
+        "max": 64,
+        "step": 1,
+        "default": 32
+      },
       "forge": ["scribble_xdog"]
     },
     {
       "id": "mlsd",
       "label": "mlsd",
+      "hint": "Erkennt nur gerade Linien — ideal für Architektur, Innenräume und Möbel, ignoriert Organisches",
       "download": true,
       "types": ["mlsd"],
       "node": "M-LSDPreprocessor",
       "resolution": true,
-      "a": { "input": "score_threshold", "label": "MLSD-Wertschwelle", "min": 0.01, "max": 2, "step": 0.01, "default": 0.1 },
-      "b": { "input": "dist_threshold", "label": "MLSD-Abstandsschwelle", "min": 0.01, "max": 20, "step": 0.01, "default": 0.1 },
+      "a": {
+        "input": "score_threshold",
+        "label": "MLSD-Wertschwelle",
+        "hint": "Mindest-Sicherheit für erkannte Linien. Niedriger = mehr Linien, höher = nur sehr deutliche Kanten.",
+        "min": 0.01,
+        "max": 2,
+        "step": 0.01,
+        "default": 0.1
+      },
+      "b": {
+        "input": "dist_threshold",
+        "label": "MLSD-Abstandsschwelle",
+        "hint": "Mindestabstand zwischen Linien. Höher = kurze, nah beieinander liegende Linien werden ausgeblendet.",
+        "min": 0.01,
+        "max": 20,
+        "step": 0.01,
+        "default": 0.1
+      },
       "forge": ["mlsd"]
     },
     {
       "id": "normal_bae",
       "label": "normal_bae",
+      "hint": "Detaillierte Normalmap — beste Wahl für 3D-Oberflächen, Stoffe, Gesichter und Lichtwirkung",
       "download": true,
       "types": ["normal"],
       "node": "BAE-NormalMapPreprocessor",
@@ -278,17 +467,27 @@
     {
       "id": "normal_midas",
       "label": "normal_midas",
+      "hint": "Schnelle Normalmap aus Tiefendaten — mit einstellbarem Hintergrund-Ausschluss",
       "download": true,
       "types": ["normal"],
       "node": "MiDaS-NormalMapPreprocessor",
       "resolution": true,
       "fixed": { "a": 6.283185307179586 },
-      "a": { "input": "bg_threshold", "label": "Hintergrundschwelle", "min": 0, "max": 1, "step": 0.01, "default": 0.4 },
+      "a": {
+        "input": "bg_threshold",
+        "label": "Hintergrundschwelle",
+        "hint": "Blendet weit entfernte Hintergründe aus. Höher = mehr Hintergrund wird neutralisiert.",
+        "min": 0,
+        "max": 1,
+        "step": 0.01,
+        "default": 0.4
+      },
       "forge": ["normal_midas"]
     },
     {
       "id": "seg_ofade20k",
       "label": "seg_ofade20k",
+      "hint": "Semantische Segmentierung (ADE20K) — am besten für Innenräume, Gebäude und Landschaften",
       "download": true,
       "types": ["seg"],
       "node": "OneFormer-ADE20K-SemSegPreprocessor",
@@ -298,6 +497,7 @@
     {
       "id": "seg_ofcoco",
       "label": "seg_ofcoco",
+      "hint": "Semantische Segmentierung (COCO) — am besten für Personen, Tiere und Alltagsgegenstände",
       "download": true,
       "types": ["seg"],
       "node": "OneFormer-COCO-SemSegPreprocessor",
@@ -307,6 +507,7 @@
     {
       "id": "seg_ufade20k",
       "label": "seg_ufade20k",
+      "hint": "Schnellere ADE20K-Segmentierung — Alternative zu seg_ofade20k für Szenen und Räume",
       "download": true,
       "types": ["seg"],
       "node": "UniFormer-SemSegPreprocessor",
@@ -316,6 +517,7 @@
     {
       "id": "shuffle",
       "label": "shuffle",
+      "hint": "Verwirbelt das Bild zu einer Farb- und Texturvorlage — überträgt Stimmung und Palette",
       "types": ["shuffle"],
       "node": "ShufflePreprocessor",
       "resolution": true,
@@ -325,19 +527,37 @@
     {
       "id": "tile_resample",
       "label": "tile_resample",
+      "hint": "Verkleinert und vergrößert das Bild weich — ideal für Tile-ControlNet beim Hochskalieren und Verfeinern",
       "types": ["tile"],
       "node": "TilePreprocessor",
       "resolution": true,
-      "a": { "input": "pyrUp_iters", "label": "Weichzeichnen-Stufen", "min": 1, "max": 10, "step": 1, "default": 3 },
+      "a": {
+        "input": "pyrUp_iters",
+        "label": "Weichzeichnen-Stufen",
+        "hint": "Wie stark Details vor dem Hochskalieren geglättet werden. Höher = weicher, lässt dem Modell mehr Raum für neue Details.",
+        "min": 1,
+        "max": 10,
+        "step": 1,
+        "default": 3
+      },
       "forge": ["tile_resample"]
     },
     {
       "id": "blur_gaussian",
       "label": "blur_gaussian",
+      "hint": "Weichzeichner — bewahrt grobe Farben und Komposition, während neue Details entstehen",
       "types": ["tile"],
       "node": "ImageBlur",
       "fixed": { "blur_radius": 15 },
-      "a": { "input": "sigma", "label": "Sigma", "min": 0.1, "max": 10, "step": 0.1, "default": 5 },
+      "a": {
+        "input": "sigma",
+        "label": "Sigma",
+        "hint": "Stärke des Gaußschen Weichzeichners. Höher = stärker verwischt, nur grobe Farben und Formen bleiben.",
+        "min": 0.1,
+        "max": 10,
+        "step": 0.1,
+        "default": 5
+      },
       "forge": ["blur_gaussian"]
     }
   ]

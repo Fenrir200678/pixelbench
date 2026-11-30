@@ -113,6 +113,7 @@ test('rejects invalid input and cross-origin writes', async (t) => {
   assert.equal((await server.post('settings', { limit: 0 })).status, 400)
   assert.equal((await server.post('settings', { limit: 501 })).status, 400)
   assert.equal((await server.post('restore', { entry: { id: 'nope' }, index: 0 })).status, 400)
+  assert.equal((await server.post('favorite', { id: 'x', favorite: 'yes' })).status, 400)
   assert.equal((await server.post('record', { prompt: 'x', tool: 'create' }, false)).status, 403)
   assert.equal((await server.post('unknown')).status, 404)
   assert.deepEqual((await server.get()).entries, [])
@@ -128,4 +129,41 @@ test('a damaged file starts an empty history and is replaced on the next write',
   const stored = JSON.parse(await readFile(join(runtime, 'prompt-history.json'), 'utf8'))
   assert.equal(stored.version, 1)
   assert.deepEqual(prompts(stored), ['fresh'])
+})
+
+test('favorites can be toggled, survive re-recording and limit trimming, and persist across restarts', async (t) => {
+  const { runtime, server } = await setup(t)
+  await server.record('first')
+  const secondState = await server.record('second')
+  const firstId = secondState.entries[1].id
+
+  let state = await server.call('favorite', { id: firstId, favorite: true })
+  assert.equal(state.entries[1].favorite, true)
+  assert.equal(state.entries[0].favorite, undefined)
+
+  // Re-recording a favorited prompt moves it to the top and keeps its favorite status.
+  state = await server.record('FIRST', 'edit')
+  assert.equal(state.entries[0].prompt, 'FIRST')
+  assert.equal(state.entries[0].favorite, true)
+
+  // Trimming to a smaller limit drops the oldest non-favorite first so favorites stay intact.
+  await server.record('third')
+  state = await server.call('settings', { limit: 2 })
+  assert.deepEqual(prompts(state), ['third', 'FIRST'])
+  assert.equal(state.entries[1].favorite, true)
+
+  // Unfavoriting removes the flag and persists cleanly.
+  state = await server.call('favorite', { id: state.entries[1].id, favorite: false })
+  assert.equal(state.entries[1].favorite, undefined)
+
+  // Restoring a deleted favorite preserves its favorite state.
+  state = await server.call('favorite', { id: state.entries[0].id, favorite: true })
+  const fav = state.entries[0]
+  await server.call('remove', { id: fav.id })
+  state = await server.call('restore', { entry: fav, index: 0 })
+  assert.equal(state.entries[0].favorite, true)
+
+  const restarted = await serve(runtime)
+  t.after(() => restarted.close())
+  assert.deepEqual(await restarted.get(), state)
 })

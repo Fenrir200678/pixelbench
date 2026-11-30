@@ -79,6 +79,10 @@ export const english: Record<string, string> = {
   'Prompt verbessern': 'Refine prompt',
   'Prompt wird verbessert …': 'Refining prompt …',
   'Prompt-Verlauf': 'Prompt history',
+  'Ansicht im Prompt-Verlauf': 'Prompt history view',
+  Favoriten: 'Favorites',
+  'Als Favorit markieren': 'Add to favorites',
+  'Aus Favoriten entfernen': 'Remove from favorites',
   'Prompts durchsuchen': 'Search prompts',
   '{{shown}} von {{total}}': '{{shown}} of {{total}}',
   'Sortierung umkehren': 'Reverse order',
@@ -90,6 +94,8 @@ export const english: Record<string, string> = {
   'Kein passender Prompt.': 'No matching prompt.',
   'Noch keine Prompts. Jede Generierung speichert ihren Prompt hier.':
     'No prompts yet. Every generation saves its prompt here.',
+  'Noch keine Favoriten. Markiere einen Prompt mit dem Stern, um ihn hier zu behalten.':
+    'No favorites yet. Star a prompt to keep it here.',
   'Prompt-Verbesserung abgebrochen.': 'Prompt refinement cancelled.',
   'Promptvorschlag vorbereiten': 'Preparing prompt suggestion',
   'Modell für Prompt-Verbesserung': 'Prompt refinement model',
@@ -794,6 +800,136 @@ export const english: Record<string, string> = {
   'MLSD-Abstandsschwelle': 'MLSD distance threshold',
   Hintergrundschwelle: 'Background threshold',
   'Weichzeichnen-Stufen': 'Blur levels',
+  // ControlNet tooltips
+  'Diese ControlNet-Unit beim Generieren aktivieren': 'Enable this ControlNet unit during generation',
+  'Das Steuerbild geht ohne Vorverarbeitung direkt an das Modell':
+    'The control image goes straight to the model without preprocessing',
+  'Der Vorverarbeiter wurde geändert — Vorschau neu berechnen, um die aktuelle Karte zu sehen':
+    'The preprocessor changed — recompute the preview to see the current map',
+  'Die vom Vorverarbeiter erzeugte Karte, der das Modell folgt':
+    'The map produced by the preprocessor that the model follows',
+  'Woher das Steuerbild für diese Unit kommt': 'Where the control image for this unit comes from',
+  'Wie das Steuerbild auf das Ausgabeformat angepasst wird': 'How the control image is fitted to the output format',
+  'Eine Bilddatei als Steuerbild für diese Unit laden': 'Load an image file as the control image for this unit',
+  'Zeigt alle Vorverarbeiter ohne Filterung nach Steuerungsart':
+    'Shows all preprocessors without filtering by control type',
+  'Wandelt das Steuerbild in eine Karte um, die das ControlNet-Modell versteht':
+    'Converts the control image into a map the ControlNet model understands',
+  'Das ControlNet-Modell, das die erzeugte Karte beim Generieren auswertet':
+    'The ControlNet model that interprets the generated map during generation',
+  'Legt fest, ob die Unit im ersten Render, im Hires-Fix oder in beiden Durchgängen wirkt':
+    'Chooses whether the unit applies to the initial render, the hires fix, or both passes',
+  'Scharfe Kanten: gut für klare Konturen, Architektur und präzise Formen':
+    'Sharp edges: good for crisp outlines, architecture, and precise shapes',
+  'Tiefenkarte: bewahrt räumliche Tiefe, Vorder- und Hintergrund':
+    'Depth map: preserves spatial depth, foreground, and background',
+  'Körperhaltung: übernimmt Pose, Hände und Gesicht von Personen':
+    'Body pose: transfers posture, hands, and facial expression of people',
+  'Feine Linienzeichnung: gut für Illustrationen, Porträts und saubere Umrisse':
+    'Fine line drawing: good for illustrations, portraits, and clean outlines',
+  'Weiche Kanten: flexibler als Canny, gut für natürliche Formen und Umstyling':
+    'Soft edges: more flexible than Canny, good for natural shapes and restyling',
+  'Grobe Skizze: lässt dem Modell viel Freiheit für Details aus einer Skizze':
+    'Rough sketch: gives the model freedom to fill in details from a loose sketch',
+  'Gerade Linien: ideal für Räume, Gebäude und geometrische Perspektiven':
+    'Straight lines: ideal for interiors, buildings, and geometric perspectives',
+  'Oberflächennormale: bewahrt 3D-Oberflächenstruktur, Relief und Lichteinfall':
+    'Surface normals: preserves 3D surface geometry, relief, and lighting direction',
+  'Farbcodierte Bildbereiche: steuert, wo welche Objekte und Zonen liegen':
+    'Color-coded image regions: controls where objects and zones are placed',
+  'Verwirbelte Farb- und Stilvorlage: überträgt Farben und Stimmung ohne starre Komposition':
+    'Shuffled color and style reference: transfers colors and mood without rigid composition',
+  'Details und Struktur: gut zum Hochskalieren, Verfeinern und Bewahren von Farben':
+    'Details and structure: good for upscaling, refining, and preserving colors',
+  'Keine Vorverarbeitung — verwendet das Steuerbild direkt als fertige Karte':
+    'No preprocessing — uses the control image directly as a ready-made map',
+  'Kehrt Hell und Dunkel um — für eigene Skizzen oder Linienzeichnungen auf weißem Hintergrund':
+    'Inverts light and dark — for your own sketches or line drawings on a white background',
+  'Klassische Kantenerkennung — scharfe, präzise Konturen für Architektur, Objekte und klare Umrisse':
+    'Classic edge detection — sharp, precise contours for architecture, objects, and clean outlines',
+  'Klassische Kantenerkennung (ComfyUI-Kern) — scharfe, präzise Konturen für klare Umrisse':
+    'Classic edge detection (ComfyUI core) — sharp, precise contours for clean outlines',
+  'Sehr genaue Tiefenkarte mit feinen Details — beste Allround-Wahl für komplexe Szenen und Porträts':
+    'Highly accurate depth map with fine detail — best all-round choice for complex scenes and portraits',
+  'Schnelle, weiche Tiefenkarte — gut für grobe Tiefenstaffelung ohne zu strenge Feindetails':
+    'Fast, smooth depth map — good for broad depth layout without overly strict fine detail',
+  'Metrische Tiefenschätzung — gut für realistische Distanzen in Innen- und Außenräumen':
+    'Metric depth estimation — good for realistic distances in indoor and outdoor scenes',
+  'Erkennt Körper, Hände und Gesicht sehr zuverlässig — beste Wahl für vollständige Personenposen':
+    'Detects body, hands, and face reliably — best choice for full character poses',
+  'Klassische Körperpose ohne Hände und Gesicht — gut, wenn nur die grobe Haltung zählt':
+    'Classic body pose without hands or face — good when only the overall posture matters',
+  'Körperpose mit Gesichtspunkten — gut für Porträts und Ausdruck ohne Handvorgabe':
+    'Body pose with facial keypoints — good for portraits and expression without constraining hands',
+  'Nur Gesichtspunkte — steuert Blickrichtung und Mimik, lässt den Körper frei':
+    'Facial keypoints only — controls gaze and expression while leaving the body free',
+  'Körperpose mit Händen — gut für Gesten, während das Gesicht frei bleibt':
+    'Body pose with hands — good for gestures while leaving the face free',
+  'Klassisches OpenPose für Körper, Hände und Gesicht': 'Classic OpenPose for body, hands, and face',
+  'Feine, detaillierte Linienzeichnung — ideal für realistische Fotos, Porträts und Umstyling':
+    'Fine, detailed line drawing — ideal for realistic photos, portraits, and restyling',
+  'Gröbere Linien mit weniger Textur — lässt dem Modell mehr Spielraum als lineart_realistic':
+    'Coarser lines with less texture — gives the model more leeway than lineart_realistic',
+  'Saubere, kontrastreiche Outlines — optimiert für Anime, Manga und Illustrationen':
+    'Clean, high-contrast outlines — tailored for anime, manga, and illustrations',
+  'Schneller klassischer Linienfilter — gut für fertige Schwarz-auf-Weiß-Zeichnungen ohne KI-Modell':
+    'Fast classic line filter — good for black-on-white drawings without an AI model',
+  'Saubere, weiche Kanten — guter Allrounder für natürliches Umstyling ohne starre Linien':
+    'Clean soft edges — good all-rounder for natural restyling without rigid lines',
+  'Wie pidinet, aber geglättet und robuster gegen Rauschen — weniger Artefakte bei unruhigen Bildern':
+    'Like pidinet, but smoothed and more noise-resistant — fewer artifacts on busy images',
+  'Weiche Kanten mit mehr Schattierungsdetails — gut für malerische Ergebnisse und Farbwechsel':
+    'Soft edges with richer shading detail — good for painterly results and recoloring',
+  'Geglättete HED-Kanten — reduziert Bildrauschen und verhindert überzeichnete Konturen':
+    'Smoothed HED edges — reduces noise and avoids over-sharpened contours',
+  'Sehr feine, saubere weiche Kanten — gut für detaillierte Motive mit natürlichen Übergängen':
+    'Very fine, clean soft edges — good for detailed subjects with natural transitions',
+  'Wandelt Fotos in lockere Skizzenlinien um — gut für freie Neuinterpretationen':
+    'Turns photos into loose sketch lines — good for free reinterpretations',
+  'Erzeugt kräftige, handgezeichnet wirkende Skizzen aus einem Bild — mehr Freiheit als SoftEdge':
+    'Creates bold, hand-drawn-style sketches from an image — more freedom than SoftEdge',
+  'Schneller Kontrast-Skizzenfilter ohne KI-Modell — Stärke über die XDoG-Schwelle steuerbar':
+    'Fast contrast-based sketch filter without an AI model — adjustable via the XDoG threshold',
+  'Erkennt nur gerade Linien — ideal für Architektur, Innenräume und Möbel, ignoriert Organisches':
+    'Detects straight lines only — ideal for architecture, interiors, and furniture, ignoring organic shapes',
+  'Detaillierte Normalmap — beste Wahl für 3D-Oberflächen, Stoffe, Gesichter und Lichtwirkung':
+    'Detailed normal map — best choice for 3D surfaces, fabrics, faces, and lighting',
+  'Schnelle Normalmap aus Tiefendaten — mit einstellbarem Hintergrund-Ausschluss':
+    'Fast normal map from depth data — with adjustable background cutoff',
+  'Semantische Segmentierung (ADE20K) — am besten für Innenräume, Gebäude und Landschaften':
+    'Semantic segmentation (ADE20K) — best for interiors, buildings, and landscapes',
+  'Semantische Segmentierung (COCO) — am besten für Personen, Tiere und Alltagsgegenstände':
+    'Semantic segmentation (COCO) — best for people, animals, and everyday objects',
+  'Schnellere ADE20K-Segmentierung — Alternative zu seg_ofade20k für Szenen und Räume':
+    'Faster ADE20K segmentation — alternative to seg_ofade20k for scenes and interiors',
+  'Verwirbelt das Bild zu einer Farb- und Texturvorlage — überträgt Stimmung und Palette':
+    'Scrambles the image into a color and texture reference — transfers mood and palette',
+  'Verkleinert und vergrößert das Bild weich — ideal für Tile-ControlNet beim Hochskalieren und Verfeinern':
+    'Softly resamples the image — ideal for Tile ControlNet when upscaling and adding detail',
+  'Weichzeichner — bewahrt grobe Farben und Komposition, während neue Details entstehen':
+    'Gaussian blur — preserves broad colors and composition while generating fresh detail',
+  'Ab welcher Kantenstärke schwache Kanten noch mitgenommen werden. Niedriger = mehr feine Linien.':
+    'Minimum edge strength for weak edges to be kept. Lower = more fine lines.',
+  'Ab welcher Kantenstärke Kanten sicher erkannt werden. Höher = nur noch starke Hauptkonturen.':
+    'Edge strength required for strong edges. Higher = only major contours remain.',
+  'Stärke der Weichzeichnung vor der Linienerkennung. Höher = glattere, dickere Linien und weniger Rauschen.':
+    'Blur strength before line extraction. Higher = smoother, thicker lines and less noise.',
+  'Helligkeitsschwelle für erkannte Linien. Höher = kräftigere, kontrastreichere Linien.':
+    'Brightness threshold for detected lines. Higher = bolder, higher-contrast lines.',
+  'Anzahl der Glättungsdurchgänge. Höher = weichere Kanten mit weniger Bildrauschen.':
+    'Number of smoothing passes. Higher = softer edges with less noise.',
+  'Empfindlichkeit der Skizzenerkennung. Niedriger = mehr Details, höher = nur kräftige Hauptlinien.':
+    'Sensitivity of sketch detection. Lower = more detail, higher = only bold main lines.',
+  'Mindest-Sicherheit für erkannte Linien. Niedriger = mehr Linien, höher = nur sehr deutliche Kanten.':
+    'Minimum confidence for detected lines. Lower = more lines, higher = only very clear edges.',
+  'Mindestabstand zwischen Linien. Höher = kurze, nah beieinander liegende Linien werden ausgeblendet.':
+    'Minimum distance between lines. Higher = filters out short, closely spaced lines.',
+  'Blendet weit entfernte Hintergründe aus. Höher = mehr Hintergrund wird neutralisiert.':
+    'Cuts off distant background areas. Higher = more of the background is flattened out.',
+  'Wie stark Details vor dem Hochskalieren geglättet werden. Höher = weicher, lässt dem Modell mehr Raum für neue Details.':
+    'How strongly details are smoothed before upscaling. Higher = softer, leaving more room for newly generated details.',
+  'Stärke des Gaußschen Weichzeichners. Höher = stärker verwischt, nur grobe Farben und Formen bleiben.':
+    'Strength of the Gaussian blur. Higher = more blurred, keeping only broad colors and shapes.',
   // Lightbox
   Bilder: 'Images',
   'Karte ({{preprocessor}})': 'Map ({{preprocessor}})',

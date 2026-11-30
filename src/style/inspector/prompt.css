@@ -145,6 +145,78 @@
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
+.prompt-history-tabs {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--border-gutter);
+}
+.prompt-history-tabs [role='tab'] {
+  position: relative;
+  min-height: 34px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+}
+.prompt-history-tabs [role='tab']::after {
+  position: absolute;
+  right: var(--space-1);
+  bottom: -1px;
+  left: var(--space-1);
+  height: 2px;
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+  background: transparent;
+  content: '';
+  transition: background var(--duration-fast) var(--ease-out);
+}
+.prompt-history-tabs [role='tab']:hover {
+  background: none;
+  color: var(--text-primary);
+}
+.prompt-history-tabs [role='tab']:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}
+.prompt-history-tabs [role='tab'] svg {
+  width: 13px;
+  height: 13px;
+  color: var(--text-muted);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+.prompt-history-tabs [role='tab'][aria-selected='true'] {
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+}
+.prompt-history-tabs [role='tab'][aria-selected='true']::after {
+  background: var(--text-primary);
+}
+.prompt-history-tabs [role='tab'][data-tab='favorites'][aria-selected='true']::after {
+  background: var(--favorite);
+}
+.prompt-history-tabs [role='tab'][data-tab='favorites'][aria-selected='true'] svg {
+  color: var(--favorite);
+  fill: currentColor;
+}
+.prompt-history-tab-count {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+.prompt-history-tabs [role='tab'][aria-selected='true'] .prompt-history-tab-count {
+  color: var(--text-tertiary);
+}
+.prompt-history-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
 .prompt-history-search {
   position: relative;
   flex: none;
@@ -192,6 +264,9 @@
   overflow: auto;
   list-style: none;
 }
+.prompt-history-panel ul:empty {
+  display: none;
+}
 .prompt-history-entry {
   position: relative;
   margin: 0 var(--space-1-5);
@@ -209,8 +284,12 @@
 .prompt-history-entry:is(:hover, :focus-within) {
   background: var(--surface-hover);
 }
-.prompt-history-entry:is(:hover, :focus-within)::before,
-.prompt-history-entry:is(:hover, :focus-within) + .prompt-history-entry::before {
+.prompt-history-entry[data-active='true'] {
+  background: var(--surface-selected);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+.prompt-history-entry:is(:hover, :focus-within, [data-active='true'])::before,
+.prompt-history-entry:is(:hover, :focus-within, [data-active='true']) + .prompt-history-entry::before {
   opacity: 0;
 }
 .prompt-history-apply {
@@ -277,14 +356,50 @@
   width: 13px;
   height: 13px;
 }
+.prompt-history-favorite,
 .prompt-history-remove {
   position: absolute;
-  top: var(--space-2);
   right: var(--space-1-5);
   opacity: 0;
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    background var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
 }
-.prompt-history-entry:is(:hover, :focus-within) .prompt-history-remove {
+.prompt-history-favorite {
+  top: var(--space-2);
+}
+.prompt-history-remove {
+  bottom: var(--space-2);
+}
+.prompt-history-entry:is(:hover, :focus-within) :is(.prompt-history-favorite, .prompt-history-remove) {
   opacity: 1;
+}
+.prompt-history-favorite[aria-pressed='true'] {
+  opacity: 1;
+  color: var(--favorite);
+}
+.prompt-history-favorite[aria-pressed='true']:hover {
+  background: color-mix(in srgb, var(--favorite) 14%, transparent);
+  color: var(--favorite);
+}
+.prompt-history-remove:hover {
+  background: color-mix(in srgb, var(--status-error) 14%, transparent);
+  color: var(--status-error);
+}
+.prompt-history-favorite svg {
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+.prompt-history-favorite:active svg {
+  transform: scale(0.84);
+}
+.prompt-history-favorite[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prompt-history-favorite svg {
+    transition: none;
+  }
 }
 .prompt-history-removed {
   display: flex;

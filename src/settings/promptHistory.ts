@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { api } from '../api/client.js'
 import type { Tool } from '../types/editor.js'
 
-export type PromptEntry = { id: string; prompt: string; negative: string; tool: Tool; at: string }
+export type PromptEntry = { id: string; prompt: string; negative: string; tool: Tool; at: string; favorite?: boolean }
 export type PromptHistory = { enabled: boolean; limit: number; entries: PromptEntry[] }
 
 export const promptHistoryLimitRange = { min: 1, max: 500 }
@@ -44,6 +44,7 @@ export function recordPrompt(prompt: string, negative: string, tool: Tool) {
 
 export const removePrompt = (id: string) => change('remove', { id })
 export const restorePrompt = (entry: PromptEntry, index: number) => change('restore', { entry, index })
+export const setPromptFavorite = (id: string, favorite: boolean) => change('favorite', { id, favorite })
 export const clearPromptHistory = () => change('clear')
 export const setPromptHistorySettings = (settings: Partial<Pick<PromptHistory, 'enabled' | 'limit'>>) =>
   change('settings', settings)

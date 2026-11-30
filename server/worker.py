@@ -115,16 +115,51 @@ def allow_annotator_downloads():
     download = util.hf_hub_download
     guard = threading.Lock()
 
+    def set_offline(value):
+        flag = "1" if value else "0"
+        os.environ["HF_HUB_OFFLINE"] = flag
+        os.environ["TRANSFORMERS_OFFLINE"] = flag
+        constants.HF_HUB_OFFLINE = value
+        hub = sys.modules.get("transformers.utils.hub")
+        if hub is not None and hasattr(hub, "_is_offline_mode"):
+            hub._is_offline_mode = value
+
     def online(*args, **kwargs):
         with guard:
-            constants.HF_HUB_OFFLINE = False
+            set_offline(False)
             try:
                 print("Pixelbench: downloading preprocessor weights ·", kwargs.get("filename"), flush=True)
                 return download(*args, **kwargs)
             finally:
-                constants.HF_HUB_OFFLINE = True
+                set_offline(True)
 
     util.hf_hub_download = online
+
+    # Some preprocessors (OneFormer, MiDaS, Zoe) load via Hugging Face transformers instead of util.hf_hub_download.
+    for module_name, class_name in (
+        ("custom_controlnet_aux.oneformer", "OneformerSegmentor"),
+        ("custom_controlnet_aux.midas", "MidasDetector"),
+        ("custom_controlnet_aux.zoe", "ZoeDetector"),
+    ):
+        try:
+            cls = getattr(importlib.import_module(module_name), class_name)
+        except Exception:
+            continue
+        original = cls.from_pretrained
+
+        def make_wrapper(fn, label):
+            def wrapped(*args, **kwargs):
+                with guard:
+                    set_offline(False)
+                    try:
+                        print("Pixelbench: loading preprocessor ·", label, flush=True)
+                        return fn(*args, **kwargs)
+                    finally:
+                        set_offline(True)
+
+            return wrapped
+
+        cls.from_pretrained = staticmethod(make_wrapper(original, class_name))
 
 
 loop, server, start = main.start_comfyui()

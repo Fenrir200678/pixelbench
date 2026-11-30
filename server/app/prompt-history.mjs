@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { json, readJson, reject } from './http.mjs'
 
 const endpoint = '/api/prompt-history'
-const actions = ['record', 'remove', 'restore', 'clear', 'settings']
+const actions = ['record', 'remove', 'restore', 'clear', 'settings', 'favorite']
 const tools = ['create', 'edit', 'inpaint', 'outpaint', 'upscale']
 const textLimit = 16000
 const limitRange = { min: 1, max: 500 }
@@ -20,11 +20,28 @@ const validEntry = (entry) =>
   entry.prompt.trim() !== '' &&
   validText(entry.negative) &&
   tools.includes(entry.tool) &&
-  Number.isFinite(Date.parse(entry.at))
+  Number.isFinite(Date.parse(entry.at)) &&
+  (entry.favorite === undefined || typeof entry.favorite === 'boolean')
 // Case and whitespace do not make a prompt new: "A  Fox" and "a fox" are the same entry.
 const sameText = (text) => text.replace(/\s+/g, ' ').toLowerCase()
 const entryKey = ({ prompt, negative }) => JSON.stringify([sameText(prompt), sameText(negative)])
-const pick = ({ id, prompt, negative, tool, at }) => ({ id, prompt, negative, tool, at })
+const pick = ({ id, prompt, negative, tool, at, favorite }) =>
+  favorite ? { id, prompt, negative, tool, at, favorite: true } : { id, prompt, negative, tool, at }
+
+/** Keeps favorites safe when trimming to the limit by dropping the oldest non-favorites first. */
+function trim(entries, limit) {
+  let excess = entries.length - limit
+  if (excess <= 0) return entries
+  const kept = []
+  for (let i = entries.length - 1; i >= 0; i--) {
+    if (excess > 0 && !entries[i].favorite) {
+      excess--
+      continue
+    }
+    kept.push(entries[i])
+  }
+  return kept.reverse()
+}
 
 /** Parses a stored history. Anything unreadable starts over instead of blocking the editor. */
 function parse(raw) {
@@ -33,7 +50,7 @@ function parse(raw) {
     const entries = Array.isArray(stored?.entries) ? stored.entries.filter(validEntry).map(pick) : []
     const limit = validLimit(stored?.limit) ? stored.limit : defaults.limit
     const enabled = typeof stored?.enabled === 'boolean' ? stored.enabled : defaults.enabled
-    return { enabled, limit, entries: entries.slice(0, limit) }
+    return { enabled, limit, entries: trim(entries, limit) }
   } catch {
     return { ...defaults, entries: [] }
   }
@@ -76,9 +93,17 @@ export function createPromptHistory(runtime, origin) {
     if (!prompt) return current
     // The same prompt moves to the top with its latest wording, so repeated runs do not fill the list.
     const key = entryKey({ prompt, negative })
+    const existing = current.entries.find((entry) => entryKey(entry) === key)
     const others = current.entries.filter((entry) => entryKey(entry) !== key)
-    const entry = { id: randomUUID(), prompt, negative, tool: input.tool, at: new Date().toISOString() }
-    return { ...current, entries: [entry, ...others].slice(0, current.limit) }
+    const entry = pick({
+      id: randomUUID(),
+      prompt,
+      negative,
+      tool: input.tool,
+      at: new Date().toISOString(),
+      favorite: existing?.favorite
+    })
+    return { ...current, entries: trim([entry, ...others], current.limit) }
   }
 
   function restore(current, input) {
@@ -87,7 +112,16 @@ export function createPromptHistory(runtime, origin) {
     if (current.entries.some((item) => item.id === entry.id)) return current
     const entries = [...current.entries]
     entries.splice(Math.min(input.index, entries.length), 0, pick(entry))
-    return { ...current, entries: entries.slice(0, current.limit) }
+    return { ...current, entries: trim(entries, current.limit) }
+  }
+
+  function favorite(current, input) {
+    if (typeof input?.id !== 'string' || typeof input?.favorite !== 'boolean') reject('Invalid prompt history entry.')
+    const index = current.entries.findIndex((entry) => entry.id === input.id)
+    if (index === -1 || Boolean(current.entries[index].favorite) === input.favorite) return current
+    const entries = [...current.entries]
+    entries[index] = pick({ ...entries[index], favorite: input.favorite })
+    return { ...current, entries: trim(entries, current.limit) }
   }
 
   function settings(current, input) {
@@ -95,13 +129,14 @@ export function createPromptHistory(runtime, origin) {
     const limit = input?.limit ?? current.limit
     if (typeof enabled !== 'boolean') reject('Invalid prompt history setting.')
     if (!validLimit(limit)) reject(`The prompt history limit must be between ${limitRange.min} and ${limitRange.max}.`)
-    return { enabled, limit, entries: current.entries.slice(0, limit) }
+    return { enabled, limit, entries: trim(current.entries, limit) }
   }
 
   async function change(action, input) {
     const current = await load()
     if (action === 'record') return record(current, input)
     if (action === 'restore') return restore(current, input)
+    if (action === 'favorite') return favorite(current, input)
     if (action === 'settings') return settings(current, input)
     if (action === 'clear') return { ...current, entries: [] }
     return { ...current, entries: current.entries.filter((entry) => entry.id !== input?.id) }

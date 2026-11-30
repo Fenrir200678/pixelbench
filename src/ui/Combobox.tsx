@@ -6,6 +6,7 @@ export type ComboboxOption = {
   label?: string
   group?: string
   disabled?: boolean
+  title?: string
 }
 
 type Props = {
@@ -110,7 +111,7 @@ export function Combobox({ value, options, onChange, className, disabled, placeh
         aria-activedescendant={open && matches.length ? `${listId}-${selected}` : undefined}
         disabled={disabled}
         placeholder={placeholder}
-        title={rest.title ?? (current ? labelOf(current) : undefined)}
+        title={rest.title ?? current?.title ?? (current ? labelOf(current) : undefined)}
         data-value={value}
         value={open ? query : current ? labelOf(current) : ''}
         onFocus={(event) => {
@@ -139,6 +140,7 @@ export function Combobox({ value, options, onChange, className, disabled, placeh
                   data-value={option.value}
                   role="option"
                   className="combobox-option"
+                  title={option.title}
                   aria-selected={index === selected}
                   aria-disabled={option.disabled || undefined}
                   data-current={option.value === value || undefined}

@@ -100,6 +100,7 @@ export function NumberField({
         type="range"
         data-number={id}
         aria-label={sliderLabel + t(' (Schieberegler)')}
+        title={title}
         min={range.min ?? min}
         max={range.max ?? max}
         step={range.step ?? step}

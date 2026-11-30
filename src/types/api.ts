@@ -75,10 +75,19 @@ export type Profile = {
   controlnetCatalog?: { files: string[]; preprocessors: string[] }
 }
 /** A preprocessor threshold: the node input it sets and its range. */
-export type ControlSlider = { input: string; label: string; min: number; max: number; step: number; default: number }
+export type ControlSlider = {
+  input: string
+  label: string
+  hint?: string
+  min: number
+  max: number
+  step: number
+  default: number
+}
 export type ControlPreprocessor = {
   id: string
   label: string
+  hint?: string
   // Control types it belongs to, empty for every type (no preprocessor).
   types: string[]
   node?: string
@@ -92,7 +101,14 @@ export type ControlPreprocessor = {
   // Its weights download from Hugging Face the first time it runs.
   download?: boolean
 }
-export type ControlType = { id: string; label: string; keywords: string; union: string; preprocessor: string }
+export type ControlType = {
+  id: string
+  label: string
+  hint?: string
+  keywords: string
+  union: string
+  preprocessor: string
+}
 export type ControlFile = { file: string; family?: string; union: boolean }
 export type ControlNetStatus = {
   // comfyui_controlnet_aux is installed. Without it only core preprocessors exist.

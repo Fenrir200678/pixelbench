@@ -85,10 +85,33 @@ function SignalPath({
         </div>
         <figcaption>{t('Steuerbild')}</figcaption>
       </figure>
-      <div className="controlnet-wire" aria-hidden="true">
+      <div
+        className="controlnet-wire"
+        aria-hidden="true"
+        title={
+          direct
+            ? t('Das Steuerbild geht ohne Vorverarbeitung direkt an das Modell')
+            : preprocessor?.hint
+              ? t(preprocessor.hint)
+              : undefined
+        }
+      >
         <span>{direct ? t('unverändert') : preprocessor.label}</span>
       </div>
-      <figure className="controlnet-tile" data-empty={!map} data-stale={stale && !direct}>
+      <figure
+        className="controlnet-tile"
+        data-empty={!map}
+        data-stale={stale && !direct}
+        title={
+          stale && !direct
+            ? t('Der Vorverarbeiter wurde geändert — Vorschau neu berechnen, um die aktuelle Karte zu sehen')
+            : map
+              ? direct
+                ? t('Das Steuerbild geht ohne Vorverarbeitung direkt an das Modell')
+                : t('Die vom Vorverarbeiter erzeugte Karte, der das Modell folgt')
+              : undefined
+        }
+      >
         <div className="controlnet-tile-image">
           {mapItem ? (
             <ZoomThumbnail
@@ -129,10 +152,12 @@ function SignalPath({
   )
 }
 
-function Row({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+function Row({ id, label, title, children }: { id: string; label: string; title?: string; children: ReactNode }) {
   return (
     <div className="controlnet-row">
-      <span id={id + '-label'}>{label}</span>
+      <span id={id + '-label'} title={title}>
+        {label}
+      </span>
       {children}
     </div>
   )
@@ -176,7 +201,7 @@ function ImageGroup({ entry, context }: { entry: Entry; context: UnitContext }) 
         </label>
       )}
       <div className="controlnet-rows">
-        <Row id={id + '-source'} label={t('Quelle')}>
+        <Row id={id + '-source'} label={t('Quelle')} title={t('Woher das Steuerbild für diese Unit kommt')}>
           <Segmented
             id={id + '-source'}
             value={unit.source}
@@ -186,7 +211,11 @@ function ImageGroup({ entry, context }: { entry: Entry; context: UnitContext }) 
           />
         </Row>
         {(unit.source === 'image' || fitsInput) && (
-          <Row id={id + '-resize'} label={t('Anpassen')}>
+          <Row
+            id={id + '-resize'}
+            label={t('Anpassen')}
+            title={t('Wie das Steuerbild auf das Ausgabeformat angepasst wird')}
+          >
             <Segmented
               id={id + '-resize'}
               value={unit.resize}
@@ -200,7 +229,13 @@ function ImageGroup({ entry, context }: { entry: Entry; context: UnitContext }) 
       {unit.source === 'image' && (
         <div className="controlnet-image-actions">
           <span className="controlnet-image-name">{images.image ? images.image.name : t('Kein Steuerbild')}</span>
-          <Button id={id + '-pick'} className="quiet compact" icon="open" onClick={drop.pick}>
+          <Button
+            id={id + '-pick'}
+            className="quiet compact"
+            icon="open"
+            title={t('Eine Bilddatei als Steuerbild für diese Unit laden')}
+            onClick={drop.pick}
+          >
             {' '}
             {t('Bild wählen')}
           </Button>
@@ -246,6 +281,7 @@ function SliderField({
     <NumberField
       id={id}
       label={t(slider.label)}
+      title={slider.hint ? t(slider.hint) : undefined}
       value={value}
       min={slider.min}
       max={slider.max}
@@ -279,11 +315,19 @@ function ControlGroup({ entry, context }: { entry: Entry; context: UnitContext }
     <div className="faceswap-group">
       <h3>{t('Steuerung')}</h3>
       <div className="ratio-chips controlnet-types" role="group" aria-label={t('Steuerungsart')}>
-        {[{ id: allTypes, label: t('Alle') }, ...options.types].map((type) => (
+        {[
+          {
+            id: allTypes,
+            label: t('Alle'),
+            hint: 'Zeigt alle Vorverarbeiter ohne Filterung nach Steuerungsart'
+          },
+          ...options.types
+        ].map((type) => (
           <button
             key={type.id}
             id={id + '-type-' + type.id}
             type="button"
+            title={type.hint ? t(type.hint) : undefined}
             aria-pressed={unit.type === type.id}
             onClick={() => controlnet.chooseType(index, type.id)}
           >
@@ -291,14 +335,18 @@ function ControlGroup({ entry, context }: { entry: Entry; context: UnitContext }
           </button>
         ))}
       </div>
-      <label className="stack">
+      <label className="stack" title={t('Wandelt das Steuerbild in eine Karte um, die das ControlNet-Modell versteht')}>
         <span>{t('Vorverarbeiter')}</span>
         <Combobox
           id={id + '-preprocessor'}
           value={preprocessor?.id ?? ''}
           options={options.preprocessors
             .filter((entry) => resolved.fits(entry) || entry.id === preprocessor?.id)
-            .map((entry) => ({ value: entry.id, label: t(entry.label) }))}
+            .map((entry) => ({
+              value: entry.id,
+              label: t(entry.label),
+              title: entry.hint ? t(entry.hint) : undefined
+            }))}
           onChange={(value) => controlnet.choosePreprocessor(index, value)}
         />
       </label>
@@ -351,7 +399,7 @@ function ControlGroup({ entry, context }: { entry: Entry; context: UnitContext }
           onChange={(b) => controlnet.update(index, { b })}
         />
       )}
-      <label className="stack">
+      <label className="stack" title={t('Das ControlNet-Modell, das die erzeugte Karte beim Generieren auswertet')}>
         <span>{t('Modell')}</span>
         <Combobox
           id={id + '-model'}
@@ -421,7 +469,11 @@ function InfluenceGroup({ entry, context }: { entry: Entry; context: UnitContext
       />
       {hiresActive && (
         <div className="controlnet-rows">
-          <Row id={id + '-hires'} label={t('Wirkt in')}>
+          <Row
+            id={id + '-hires'}
+            label={t('Wirkt in')}
+            title={t('Legt fest, ob die Unit im ersten Render, im Hires-Fix oder in beiden Durchgängen wirkt')}
+          >
             <Segmented
               id={id + '-hires'}
               value={unit.hires}
@@ -443,7 +495,7 @@ export function ControlNetUnit({ index, context }: { index: number; context: Uni
   const entry = controlnet.units[index]
   return (
     <div className="faceswap-panel controlnet-unit">
-      <label className="check">
+      <label className="check" title={t('Diese ControlNet-Unit beim Generieren aktivieren')}>
         <input
           id={'controlnet-' + (index + 1) + '-on'}
           type="checkbox"

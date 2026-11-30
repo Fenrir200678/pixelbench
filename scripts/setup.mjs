@@ -130,7 +130,7 @@ async function main() {
       )
     ui.info('Installing ' + report.missing.join(', ') + ' into ' + join(runtime, 'python'))
     // Packages whose dependencies ComfyUI already has, such as torch, are installed without them.
-    const noDeps = new Set((manifest.local ?? []).flatMap((node) => node.noDeps ?? []))
+    const noDeps = new Set([...manifest.nodes, ...(manifest.local ?? [])].flatMap((node) => node.noDeps ?? []))
     const plain = report.missing.filter((name) => !noDeps.has(name))
     const bare = report.missing.filter((name) => noDeps.has(name))
     if (plain.length) await installPackages(config.python, join(runtime, 'python'), plain)
