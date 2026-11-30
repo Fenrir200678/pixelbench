@@ -14,8 +14,10 @@ import type { Frame } from '../../types/image.js'
 import { Button } from '../../ui/Button.js'
 import { Combobox } from '../../ui/Combobox.js'
 import { NumberField } from '../../ui/NumberField.js'
+import type { LightboxItem } from '../../ui/Lightbox.js'
+import { useLightbox } from '../../ui/useLightbox.js'
 import { Segmented } from '../../ui/Segmented.js'
-import { Thumbnail } from '../../ui/Thumbnail.js'
+import { ZoomThumbnail } from '../../ui/Thumbnail.js'
 import { useImageDrop } from './useImageDrop.js'
 
 type Entry = ControlNet['units'][number]
@@ -55,8 +57,19 @@ function SignalPath({
   const stale = Boolean(preview && preview.preprocessor !== preprocessor?.id)
   const map = direct ? source : preview?.frame
   const id = 'controlnet-' + (entry.index + 1)
+  // Both images open together, so the arrow keys flip between the control image and its map at the same size.
+  const lightbox = useLightbox()
+  const sourceItem = source && { frame: source, label: t('Steuerbild') }
+  const mapItem = map &&
+    !direct && {
+      frame: map,
+      label: t('Karte ({{preprocessor}})', { preprocessor: preview?.preprocessor }),
+      short: t('Karte')
+    }
+  const items = [sourceItem, mapItem].filter((item): item is LightboxItem => Boolean(item))
   return (
     <div className="controlnet-signal" data-active={entry.unit.on}>
+      {lightbox.element}
       <figure
         className="controlnet-tile"
         data-empty={!source}
@@ -64,7 +77,11 @@ function SignalPath({
         {...drop.dropProps}
       >
         <div className="controlnet-tile-image">
-          {source ? <Thumbnail frame={source} /> : <span>{t('Bild hierher ziehen')}</span>}
+          {sourceItem ? (
+            <ZoomThumbnail frame={sourceItem.frame} label={sourceItem.label} onOpen={() => lightbox.open(items, 0)} />
+          ) : (
+            <span>{t('Bild hierher ziehen')}</span>
+          )}
         </div>
         <figcaption>{t('Steuerbild')}</figcaption>
       </figure>
@@ -73,9 +90,15 @@ function SignalPath({
       </div>
       <figure className="controlnet-tile" data-empty={!map} data-stale={stale && !direct}>
         <div className="controlnet-tile-image">
-          {map ? (
-            <Thumbnail frame={map} />
-          ) : direct ? null : (
+          {mapItem ? (
+            <ZoomThumbnail
+              frame={mapItem.frame}
+              label={mapItem.label}
+              onOpen={() => lightbox.open(items, items.length - 1)}
+            />
+          ) : direct ? (
+            map && <ZoomThumbnail frame={map} label={t('Steuerbild')} onOpen={() => lightbox.open(items, 0)} />
+          ) : (
             <Button
               id={id + '-preview'}
               className="quiet compact"

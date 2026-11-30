@@ -26,7 +26,11 @@
   background: var(--surface-sunken);
   box-shadow: inset 0 0 0 1px var(--border-subtle);
 }
-.controlnet-tile-image > canvas {
+.controlnet-tile-image > .thumbnail-zoom {
+  height: 100%;
+}
+.controlnet-tile-image canvas {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -50,7 +54,7 @@
   box-shadow: inset 0 0 0 1px var(--accent-border);
 }
 /* A map from another preprocessor: still shown, but faded until it is computed again. */
-.controlnet-tile[data-stale='true'] .controlnet-tile-image > canvas {
+.controlnet-tile[data-stale='true'] .controlnet-tile-image canvas {
   opacity: 0.4;
 }
 .controlnet-tile figcaption {

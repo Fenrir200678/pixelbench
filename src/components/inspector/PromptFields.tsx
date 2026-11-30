@@ -8,7 +8,8 @@ import type { Frame, ReferenceImage } from '../../types/image.js'
 import { Button } from '../../ui/Button.js'
 import { CollapsibleSection } from '../../ui/CollapsibleSection.js'
 import { Icon } from '../../ui/Icon.js'
-import { Thumbnail } from '../../ui/Thumbnail.js'
+import { useLightbox } from '../../ui/useLightbox.js'
+import { Thumbnail, ZoomThumbnail } from '../../ui/Thumbnail.js'
 import { PromptHistory } from './PromptHistory.js'
 import { WeightedTextarea } from './WeightedTextarea.js'
 
@@ -64,6 +65,7 @@ export function PromptFields({
   onReplace: (id: string, file: File) => void
 }) {
   const { t } = useTranslation()
+  const lightbox = useLightbox()
   const textarea = useRef<HTMLTextAreaElement>(null)
   const suggestions = useRef<HTMLDivElement>(null)
   const pendingCursor = useRef<number | null>(null)
@@ -319,6 +321,7 @@ export function PromptFields({
             <Icon name="chevron" />
           </summary>
           <div className="section-content">
+            {lightbox.element}
             <div className="reference-grid">
               {images.map((item, i) => (
                 <div
@@ -356,7 +359,20 @@ export function PromptFields({
                     else if (file) onReplace(item.id, file)
                   }}
                 >
-                  <Thumbnail frame={item.frame} />
+                  <ZoomThumbnail
+                    frame={item.frame}
+                    label={`<image${i + 1}>`}
+                    onOpen={() =>
+                      lightbox.open(
+                        images.map((entry, at) => ({
+                          frame: entry.frame,
+                          label: `<image${at + 1}> ${entry.name}`,
+                          short: `<image${at + 1}>`
+                        })),
+                        i
+                      )
+                    }
+                  />
                   <code>{`<image${i + 1}>`}</code>
                   <span>{i === 0 ? t('Startbild') : item.name}</span>
                   {i > 0 && (

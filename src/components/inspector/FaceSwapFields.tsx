@@ -8,7 +8,8 @@ import { CollapsibleSection } from '../../ui/CollapsibleSection.js'
 import { Combobox } from '../../ui/Combobox.js'
 import { NumberField } from '../../ui/NumberField.js'
 import { Tabs } from '../../ui/Tabs.js'
-import { Thumbnail } from '../../ui/Thumbnail.js'
+import { useLightbox } from '../../ui/useLightbox.js'
+import { ZoomThumbnail } from '../../ui/Thumbnail.js'
 import { useImageDrop } from './useImageDrop.js'
 
 type FaceSwapTab = 'basic' | 'restore' | 'advanced'
@@ -17,10 +18,20 @@ type FaceSwapTab = 'basic' | 'restore' | 'advanced'
 function FaceSlot({ faceSwap, current }: { faceSwap: FaceSwap; current?: Frame }) {
   const { t } = useTranslation()
   const drop = useImageDrop((file) => void faceSwap.load(file))
+  const lightbox = useLightbox()
   const { face } = faceSwap
   return (
     <div className="faceswap-face" data-empty={!face} {...drop.dropProps}>
-      <div className="faceswap-face-image">{face && <Thumbnail frame={face.frame} />}</div>
+      <div className="faceswap-face-image">
+        {face && (
+          <ZoomThumbnail
+            frame={face.frame}
+            label={face.name}
+            onOpen={() => lightbox.open([{ frame: face.frame, label: face.name }])}
+          />
+        )}
+      </div>
+      {lightbox.element}
       <div className="faceswap-face-body">
         <span className="faceswap-face-name">{face ? face.name : t('Kein Gesichtsbild')}</span>
         <span className="faceswap-face-hint">

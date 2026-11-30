@@ -793,5 +793,18 @@ export const english: Record<string, string> = {
   'MLSD-Wertschwelle': 'MLSD value threshold',
   'MLSD-Abstandsschwelle': 'MLSD distance threshold',
   Hintergrundschwelle: 'Background threshold',
-  'Weichzeichnen-Stufen': 'Blur levels'
+  'Weichzeichnen-Stufen': 'Blur levels',
+  // Lightbox
+  Bilder: 'Images',
+  'Karte ({{preprocessor}})': 'Map ({{preprocessor}})',
+  'Klicken zum Vergrößern': 'Click to enlarge',
+  '{{image}} vergrößern': 'Enlarge {{image}}',
+  'In Originalgröße zeigen': 'Show at actual size',
+  'Ins Fenster einpassen': 'Fit to window',
+  'Schließen (Esc)': 'Close (Esc)',
+  'Ins Fenster einpassen (0)': 'Fit to window (0)',
+  'Originalgröße: ein Bildpixel pro Bildschirmpixel (1)': 'Actual size: one image pixel per screen pixel (1)',
+  Zoomstufe: 'Zoom level',
+  'Mausrad zoomt, Ziehen verschiebt, Doppelklick wechselt zwischen Einpassen und 100 %':
+    'Scroll to zoom, drag to pan, double-click to switch between fit and 100 %'
 }
