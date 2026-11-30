@@ -71,11 +71,14 @@ export function useCanvasTools({ tool, work, create, drawing, commit, deselect }
     setShowMask(true)
   }
 
-  /** Remembers the active canvas mode of the current tool and restores the one last used in the next tool. */
+  /**
+   * Remembers the active canvas mode of the current tool and restores the one last used in the next tool.
+   * On first use, inpaint starts with the mask brush and outpaint with the frame; both are the state without pan.
+   */
   function resetForTool(next: Tool) {
     remembered.current[tool] = { pan, frameMode, paintBrush, eraser }
     const saved = remembered.current[next]
-    setPan(saved?.pan ?? true)
+    setPan(saved?.pan ?? (next !== 'inpaint' && next !== 'outpaint'))
     setFrameMode(saved?.frameMode ?? false)
     setPaintBrush(saved?.paintBrush ?? false)
     setEraser(saved?.eraser ?? false)
