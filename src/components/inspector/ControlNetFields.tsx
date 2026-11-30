@@ -69,6 +69,8 @@ export function ControlNetFields(context: UnitContext) {
         )
         .join(', ')
     : t('Aus')
+  const family = controlnet.options.point?.family
+  const hasMatchingModel = controlnet.options.files.some((file) => !file.family || file.family === family)
   return (
     <CollapsibleSection id="controlnet-settings" title={t('ControlNet')} summary={summary} defaultOpen={false}>
       {controlnet.auxMissing && (
@@ -78,7 +80,7 @@ export function ControlNetFields(context: UnitContext) {
           )}
         </p>
       )}
-      {!controlnet.options.files.length && <MissingModel controlnet={controlnet} />}
+      {!hasMatchingModel && <MissingModel controlnet={controlnet} />}
       <Tabs
         id="controlnet-tabs"
         label={t('ControlNet-Units')}

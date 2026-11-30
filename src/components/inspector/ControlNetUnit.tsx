@@ -405,7 +405,8 @@ function ControlGroup({ entry, context }: { entry: Entry; context: UnitContext }
           id={id + '-model'}
           value={resolved.model ?? ''}
           disabled={!models.length}
-          placeholder={t('Keine Modelle gefunden')}
+          clearable={Boolean(unit.model)}
+          placeholder={models.length ? t('Kein passendes Modell') : t('Keine Modelle gefunden')}
           options={models}
           onChange={(model) => controlnet.update(index, { model })}
         />
@@ -493,6 +494,8 @@ export function ControlNetUnit({ index, context }: { index: number; context: Uni
   const { t } = useTranslation()
   const { controlnet } = context
   const entry = controlnet.units[index]
+  const family = controlnet.options.point?.family
+  const hasMatchingModel = controlnet.options.files.some((file) => !file.family || file.family === family)
   return (
     <div className="faceswap-panel controlnet-unit">
       <label className="check" title={t('Diese ControlNet-Unit beim Generieren aktivieren')}>
@@ -504,8 +507,8 @@ export function ControlNetUnit({ index, context }: { index: number; context: Uni
         />{' '}
         {t('Beim Generieren anwenden')}
       </label>
-      {/* Without any model the section already says so above the tabs. */}
-      {entry.unit.on && entry.problem && (entry.resolved.model || controlnet.options.files.length > 0) && (
+      {/* Without a matching model the section already says so above the tabs. */}
+      {entry.unit.on && entry.problem && (entry.resolved.model || hasMatchingModel) && (
         <p className="field-note warn">{t(entry.problem)}</p>
       )}
       <ImageGroup entry={entry} context={context} />

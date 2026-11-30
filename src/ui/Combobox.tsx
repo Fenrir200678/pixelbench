@@ -1,5 +1,7 @@
 import { useId, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Icon } from './Icon.js'
 
 export type ComboboxOption = {
   value: string
@@ -16,6 +18,7 @@ type Props = {
   id?: string
   className?: string
   disabled?: boolean
+  clearable?: boolean
   placeholder?: string
   title?: string
   'aria-label'?: string
@@ -26,7 +29,8 @@ type Props = {
 const labelOf = (option: ComboboxOption) => option.label ?? option.value
 
 /** Text input combined with a listbox: typing narrows the list to matching options. */
-export function Combobox({ value, options, onChange, className, disabled, placeholder, ...rest }: Props) {
+export function Combobox({ value, options, onChange, className, disabled, clearable, placeholder, ...rest }: Props) {
+  const { t } = useTranslation()
   const listId = useId()
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -96,8 +100,10 @@ export function Combobox({ value, options, onChange, className, disabled, placeh
     } else if (event.key === 'Tab') close()
   }
 
+  const showClear = Boolean(clearable && !disabled && value)
+
   return (
-    <div className={'combobox' + (className ? ' ' + className : '')}>
+    <div className={'combobox' + (showClear ? ' combobox-clearable' : '') + (className ? ' ' + className : '')}>
       <input
         {...rest}
         ref={input}
@@ -126,6 +132,22 @@ export function Combobox({ value, options, onChange, className, disabled, placeh
         onKeyDown={keyDown}
         onBlur={close}
       />
+      {showClear && (
+        <button
+          type="button"
+          className="combobox-clear"
+          aria-label={t('Auswahl löschen')}
+          title={t('Auswahl löschen')}
+          onMouseDown={(event) => {
+            event.preventDefault()
+            onChange('')
+            close()
+            input.current?.blur()
+          }}
+        >
+          <Icon name="close" />
+        </button>
+      )}
       {open && (
         <div ref={list} id={listId} className="combobox-list" role="listbox">
           {matches.length === 0 && <div className="combobox-empty">—</div>}

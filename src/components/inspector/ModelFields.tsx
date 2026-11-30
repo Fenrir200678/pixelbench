@@ -108,6 +108,7 @@ function ModelField({
         value={selected}
         title={selected}
         disabled={!catalog.length}
+        clearable={Boolean(selected && selected !== profile.selected[key])}
         placeholder={
           value && !selected
             ? value + t(' · fehlt')

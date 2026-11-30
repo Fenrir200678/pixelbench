@@ -16,6 +16,34 @@
   background-repeat: no-repeat;
   text-overflow: ellipsis;
 }
+.combobox-clearable > input {
+  padding-right: calc(var(--space-6) + 22px);
+}
+.combobox-clear {
+  position: absolute;
+  top: 50%;
+  right: 22px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+.combobox-clear:hover {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+.combobox-clear svg {
+  width: 12px;
+  height: 12px;
+}
 .combobox-list {
   position: absolute;
   top: calc(100% + var(--space-1));

@@ -769,6 +769,8 @@ export const english: Record<string, string> = {
   'Die Auflösung folgt der Generierungsgröße.': 'The resolution follows the generation size.',
   'Kantenlänge, in der der Vorverarbeiter das Bild auswertet': 'Edge length at which the preprocessor reads the image',
   'Keine Modelle gefunden': 'No models found',
+  'Kein passendes Modell': 'No matching model',
+  'Auswahl löschen': 'Clear selection',
   'Dieses Modell gehört vermutlich zu einer anderen Modellfamilie.':
     'This model probably belongs to another model family.',
   'Render und Hires-Fix folgen der Unit': 'The render and the hires fix follow the unit',
