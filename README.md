@@ -20,10 +20,12 @@ Pixelbench is a local image editor for Windows and for Macs with Apple Silicon. 
 - Create images from a prompt, with optional hires fix and a reference or template image (img2img).
 - Edit an image with an instruction and image references: up to 15 with Qwen-Image Edit 2.1, up to 3 with FLUX.2 [klein].
 - Inpaint with a mask brush, outpaint by dragging the frame handles, and paint color sketches on a drawing layer.
-- Detailer that finds objects by prompt and redraws them in more detail, with its own sampling settings if wanted.
+- ControlNet with up to three units per job (preprocessors, Pixel Perfect, preview maps, hires fix and detailer support) for SDXL, Z-Image, Z-Image Turbo and Qwen-Image 2.1.
+- Detailer (YOLO in the browser or SAM3) that finds objects and redraws them in more detail, with its own sampling settings if wanted.
+- Face swap with hyperswap or inswapper and optional GPEN, GFPGAN or CodeFormer restoration.
 - Remove the background of an image with BiRefNet.
 - Upscale with an upscale model or Lanczos, and view the metadata stored in PNG files (Automatic1111's PNG info).
-- Variants strip, before/after compare, undo and redo, image adjustments with live histogram, LoRAs and per-component model selection.
+- Variants strip, before/after compare, Lightbox previewing, undo and redo, prompt history with favorites, image adjustments with live histogram, LoRAs and per-component model selection.
 - Profiles are plain JSON files in `profiles/` that point to ComfyUI API workflows in `workflows/`.
 
 ## Supported models
@@ -31,13 +33,13 @@ Pixelbench is a local image editor for Windows and for Macs with Apple Silicon. 
 | Model family      | Profiles                                                   |
 | ----------------- | ---------------------------------------------------------- |
 | Krea 2 Turbo | Text to image, image to image, edit, inpainting, LanPaint inpainting |
-| Qwen-Image 2.1    | Text to image, image to image and edit, base and Turbo; Turbo Fun ControlNet for edit, inpainting and outpainting |
-| Z-Image           | Text to image and image to image, base and Turbo |
+| Qwen-Image 2.1    | Text to image, image to image and edit, base and Turbo (with ControlNet); Turbo Fun ControlNet for edit, inpainting and outpainting |
+| Z-Image           | Text to image and image to image, base and Turbo (with Fun ControlNet Union 2.1) |
 | MOSS-Image        | Text to image and image to image, base and Turbo; Turbo inpainting and LanPaint inpainting |
 | FLUX.2 [klein] 4B | Edit with up to 3 reference images                         |
 | FLUX.2 [klein] 9B | Text to image, image to image, KV edit with up to 3 reference images, inpainting and KV outpainting |
 | FLUX.1 Fill       | Inpainting and outpainting                                 |
-| SDXL              | Text to image, image to image, inpainting and outpainting |
+| SDXL              | Text to image, image to image, inpainting and outpainting (with ControlNet) |
 | Upscale models    | ESRGAN-style upscalers through ComfyUI, or plain Lanczos   |
 
 Pixelbench does not download models. It uses the weights you already have in your ComfyUI model folders, and each profile shows which files it is missing. See [Profiles and models](docs/profiles-and-models.md).

@@ -27,7 +27,7 @@ Notes on specific profiles:
 
 ## Model selection
 
-Under **Models** in the inspector you can pick every model component on its own. The profile file gives recommendations. Other local files come from the list of the matching ComfyUI loader. An entry in that list only means the loader finds the file. Its model family must also fit the workflow. The choice is saved per profile in the browser, and a replay uses the choice of the original job.
+Under **Models** in the inspector you can pick every model component on its own. The profile file gives recommendations. Other local files come from the list of the matching ComfyUI loader. An entry in that list only means the loader finds the file. Its model family must also fit the workflow. When a non-default file is selected, a **×** button inside the dropdown resets it back to the profile default (or empty if no recommended file is installed). The choice is saved per profile in the browser, and a replay uses the choice of the original job.
 
 Model files are looked up in the ComfyUI folder and in the model roots set in [Settings](settings.md#comfyui). Weights are loaded where they are and never copied.
 
@@ -50,12 +50,21 @@ Type `<` in the prompt to open an image picker. Arrow keys choose, Enter inserts
 The **ControlNet** section appears for profiles that support it: SDXL (Create and Inpaint/Outpaint), Z-Image and Z-Image Turbo, and Qwen-Image 2.1 and its Turbo (Create and Edit). It works like ControlNet in Forge, with three units on tabs. A dot on a tab marks a unit that is on.
 
 - **Control image**: _Editor image_ uses the open image, cut to the same area as the generation (the img2img template in Create, the frame in Edit and Inpaint, the extended canvas in Outpaint). _Own image_ takes a file, a dropped image or the shown image, fitted with _Crop_, _Stretch_ or _Fit_ as Forge's resize modes.
-- **Control type** filters the preprocessors and preselects a preprocessor and a matching model. **Preview** runs only the preprocessor and shows its map; _Use the preview as the control image_ sends that map without preprocessing it again.
+- **Control type** filters the preprocessors and preselects a preprocessor and a matching model. **Preview** runs only the preprocessor and shows its map; _Use the preview as the control image_ sends that map without preprocessing it again. Click either thumbnail to inspect the control image and map side by side in the Lightbox.
+- **Model** lists files that match the profile's family first and warns when a file from another family is selected. A **×** button clears a manually chosen model back to the automatic suggestion. Hovering over control types, preprocessors, sliders and influence controls shows short guidance tooltips.
 - **Weight**, **Start** and **End** set how strongly and in which part of the sampling the unit guides the image. With the hires fix on, **Applies to** chooses the render, the hires pass or both. The detailer uses every unit on the same crop as the object it re-renders.
 
-Models: SDXL ControlNets (also union models such as xinsir's ProMax, which get the control type set) belong in `controlnet`. Z-Image and Qwen-Image 2.1 use the Fun ControlNet Union patches from Alibaba PAI in `model_patches`. The model list groups files that match the profile's family by their names first.
+Models by family (when no matching file is installed for the active profile, the section shows the recommended file and its download link):
 
-Preprocessors come from [comfyui_controlnet_aux](https://github.com/Fannovel16/comfyui_controlnet_aux), which the installer adds. Each preprocessor downloads its weights from Hugging Face the first time it runs, into `.runtime/models/controlnet_aux`; these are the only downloads the private ComfyUI makes. Without the node pack, only Canny, Invert and Blur from ComfyUI itself are available.
+- **SDXL** (`controlnet`): standard ControlNets or union models such as xinsir's Union ProMax (`diffusion_pytorch_model_promax.safetensors`, ideally renamed to `controlnet-union-sdxl-promax.safetensors`, 2.5 GB; union models automatically receive the selected control type).
+- **Z-Image** (`model_patches`): `Z-Image-Fun-Controlnet-Union-2.1.safetensors` (6.7 GB).
+- **Z-Image Turbo** (`model_patches`): `Z-Image-Turbo-Fun-Controlnet-Union-2.1-2602-8steps.safetensors` (6.7 GB). Z-Image and Z-Image Turbo require their own matching ControlNet files; using the base ControlNet on Z-Image Turbo (or vice versa) breaks output quality.
+- **Qwen-Image 2.1 and Turbo** (`model_patches`): `Qwen-Image-2.1-Fun-Controlnet-Union.safetensors` (7.6 GB).
+
+> [!NOTE]
+> **Z-Image Turbo Fun ControlNet tips:** Because Z-Image Turbo is distilled to 8 steps at CFG 1, its Fun ControlNet patch is noticeably more sensitive than SDXL ControlNets. Keeping **End** at `1.0` can bake the control map (especially Depth) into the final image as flat or plastic shapes. Lower **End** to **0.5–0.7** and **Weight** to **0.5–0.75** so the final steps can finish textures cleanly, and keep the prompt aligned with the control map's composition (for example, don't prompt a close-up portrait over a full-body depth map). Finetuned checkpoints and FP8 mixes can also react more strongly than the base `z_image_turbo_bf16.safetensors` weights—if Depth produces artifacts on a finetune, try lower Weight/End, switch to OpenPose or Canny, or test with `z_image_turbo_bf16`.
+
+Preprocessors come from [comfyui_controlnet_aux](https://github.com/Fannovel16/comfyui_controlnet_aux), which the installer adds. Each preprocessor downloads its weights from Hugging Face the first time it runs (into `.runtime/models/controlnet_aux`, or the Hugging Face cache for `transformers`-based preprocessors such as OneFormer, MiDaS and Zoe); these are the only downloads the private ComfyUI makes. Without the node pack, only Canny, Invert and Blur from ComfyUI itself are available.
 
 ## Qwen auto render resolution
 

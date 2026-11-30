@@ -115,6 +115,25 @@ The section has two tabs. **General** holds the object prompt, detailer prompt, 
 
 When a variant is selected, the **Detailer** button in the canvas toolbar, next to the hires fix button, runs the detailer on it with the current detailer settings. A created variant keeps its own profile, prompt, seed and LoRAs, like the quick hires fix.
 
+## ControlNet
+
+The **ControlNet** section appears in **Create**, **Edit**, **Inpaint** and **Outpaint** for profiles that support it (SDXL, Z-Image, Z-Image Turbo, Qwen-Image 2.1 and Qwen-Image 2.1 Turbo). Up to three units sit on tabs; a dot on a tab marks an active unit, and the collapsed section header summarizes active units.
+
+- **Control image**: choose _Editor image_ (lined up with the current generation area) or _Own image_ (via file picker, drag-and-drop or **Current image**), fitted with _Crop_, _Stretch_ or _Fit_.
+- **Signal path and preview**: click **Preview** to run only the preprocessor and inspect the resulting map. Tick _Use the preview as the control image_ to send the map directly without preprocessing it again. Click either thumbnail to open both in the **Lightbox**.
+- **Control, Preprocessor and Model**: filter preprocessors with the control type chips, toggle **Pixel Perfect** or set a manual resolution (64–2048 px), adjust preprocessor thresholds and pick a model (use **×** to clear a manually chosen model back to the automatic match). Hovering over control types, preprocessors, sliders and controls shows tooltips explaining what each option does.
+- **Influence**: adjust **Weight**, **Start**, **End** and—when hires fix is active—**Applies to** (Both, Render or Hires fix). Active units also guide Detailer crops, and their settings are written to Forge-compatible PNG metadata for **Extras → Send to**.
+
+See [Profiles and models](profiles-and-models.md#controlnet) for model folders, recommended weights and Z-Image Turbo guidance.
+
+## Face swap
+
+The **Face swap** section appears in **Create**, **Edit**, **Inpaint** and **Outpaint**. Drop or pick a **Face image** (or use **Current image**), then either enable **Apply when generating** to swap after every render or click **Apply to current image** to swap directly on the shown image without re-rendering.
+
+- **General**: swap the largest face or all faces, optionally filter by source/target gender and adjust strength.
+- **Restore**: sharpen the swapped face with GPEN, GFPGAN or CodeFormer, with visibility and CodeFormer fidelity controls.
+- **Advanced**: detection threshold, mask growth/feathering and swap, detection and recognition model choices.
+
 ## Image adjustments
 
 **A** shows or hides the adjustments panel: brightness, contrast, saturation, hue, temperature, blur, sharpness and levels with a live histogram. **V** shows or hides the adjustment preview. Double-click a slider to reset it. With a mask, adjustments apply only to the masked area.
@@ -137,13 +156,21 @@ When a variant is selected, the **Detailer** button in the canvas toolbar, next 
 
 Under **Size** you can set frame size and render resolution separately. The lock next to each size keeps the aspect ratio. You can move the frame on the canvas. Under **Render**, the seed lock enables manual entry. With the lock open, a random seed is used per run.
 
+## Lightbox
+
+Clicking preview thumbnails—such as ControlNet control images and maps, Edit image references (`<image1>`…) or the Face swap face image—opens a full-window Lightbox.
+
+- The mouse wheel zooms around the pointer, dragging pans, and double-clicking toggles between fit and 100 %. **0** fits to the window, **1** sets 100 %, **+** / **-** zoom in steps and **Esc** closes.
+- When multiple images belong together (for example a ControlNet control image and its map, or Edit references), **Left/Right arrow** and the filmstrip switch between them at the same view.
+- From 200 % zoom upward, pixels render crisp without smoothing so mask and line edges stay clear.
+
 ## Prompt refinement
 
 **Refine prompt** asks a local text model to rewrite your prompt. You choose the model under **Advanced settings → Prompt refinement model** in the inspector. The suggestion appears for you to accept or discard.
 
 ## Prompt history
 
-Every generation you start in Create, Edit, Inpaint or Outpaint saves its prompt and, if the model uses one, its negative prompt. Typing alone saves nothing. The history button next to **Refine prompt** lists the saved prompts, newest first, with their mode and time. A click puts the prompt back into the field, and a saved negative prompt replaces the current one. **×** deletes an entry right away; **Undo** brings it back until the list closes. Running the same prompt again moves it to the top instead of adding it twice; differences in case and spacing do not count. The search field at the top filters from the second character on and highlights the matches in prompts and negative prompts. The sort button switches between newest and oldest first.
+Every generation you start in Create, Edit, Inpaint or Outpaint saves its prompt and, if the model uses one, its negative prompt. Typing alone saves nothing. The history button next to **Refine prompt** lists the saved prompts, newest first, with their mode and time. A click puts the prompt back into the field, and a saved negative prompt replaces the current one. The star button marks entries as favorites, with **All** and **Favorites** tabs showing their counts at the top. **×** deletes an entry right away; **Undo** brings it back until the list closes. Running the same prompt again moves it to the top instead of adding it twice; differences in case and spacing do not count. The search field at the top filters from the second character on and highlights the matches in prompts and negative prompts. Use **ArrowUp** / **ArrowDown** and **Enter** in search to pick an entry, **ArrowLeft** / **ArrowRight** / **Home** / **End** to switch tabs, and **Esc** to close. The sort button switches between newest and oldest first.
 
 ## Console
 

@@ -7,7 +7,12 @@ import { Tabs } from '../../ui/Tabs.js'
 import { ControlNetUnit, type UnitContext } from './ControlNetUnit.js'
 
 type UnitTab = '0' | '1' | '2'
-const familyNames: Record<string, string> = { sdxl: 'SDXL', zimage: 'Z-Image', 'qwen-image': 'Qwen-Image 2.1' }
+const familyNames: Record<string, string> = {
+  sdxl: 'SDXL',
+  zimage: 'Z-Image',
+  'zimage-turbo': 'Z-Image Turbo',
+  'qwen-image': 'Qwen-Image 2.1'
+}
 
 // No model for the profile: like the other missing-model notes, the file to get, where it goes and its page.
 function MissingModel({ controlnet }: { controlnet: ControlNet }) {

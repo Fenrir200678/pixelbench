@@ -46,9 +46,10 @@ On macOS, `install.command` does the equivalent of steps 1 and 2: it removes the
 1. **Finds ComfyUI.** It looks at Comfy Desktop (`installations.json` and its model folders), legacy ComfyUI Desktop, and portable or manual folders in your user folders and drive roots. It also reads `extra_model_paths.yaml` for extra model folders. If it finds more than one install it asks you to pick one. If it finds none it asks for the folder path. On macOS it looks at Comfy Desktop in `~/Library/Application Support/Comfy Desktop` (including its shared model folders), the older ComfyUI Desktop app, and folders with "comfy" in the name in your home folder, Desktop, Downloads and Documents. The Python environment is `.venv/bin/python` (or `venv`) inside or next to the ComfyUI folder.
 2. **Probes ComfyUI's Python.** It reports the Python version, PyTorch, CUDA, GPU name and VRAM, and the ComfyUI version. It stops if PyTorch does not load. It warns if CUDA is missing or ComfyUI is older than 0.46.0. On macOS there is no CUDA, and PyTorch uses the GPU through MPS.
 3. **Downloads the custom nodes** pinned in `scripts/setup/manifest.json` into `.runtime/custom_nodes`. See [Third-party components](third-party.md).
-4. **Installs missing Python packages** into `.runtime/python` with `pip --target`. The ComfyUI Python environment is never changed.
-5. **Prepares the editor.** It runs `npm ci` and builds the editor. A release zip ships a built `dist/` folder, so it only installs the runtime packages there. A git checkout installs all packages and rebuilds after each new commit.
-6. **Writes `.settings.json`** with the ComfyUI folder, Python path and model folders. You can change all of them later in Settings.
+4. **Installs missing Python packages** into `.runtime/python` with `pip --target` (packages whose dependencies ComfyUI already provides, such as `timm` and `spandrel_extra_arches`, are installed without dependencies). The ComfyUI Python environment is never changed.
+5. **Offers optional small detection models** for the browser YOLO detailer (`yolov11s-face.onnx`, `hand_yolov8n.onnx`) into `.runtime/models/yolo`. It asks before each download and prints the direct URL and target path if you decline.
+6. **Prepares the editor.** It runs `npm ci` and builds the editor. A release zip ships a built `dist/` folder, so it only installs the runtime packages there. A git checkout installs all packages and rebuilds after each new commit.
+7. **Writes `.settings.json`** with the ComfyUI folder, Python path and model folders. You can change all of them later in Settings.
 
 If settings already exist and still point to a working ComfyUI, the installer keeps them.
 

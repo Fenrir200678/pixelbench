@@ -2,7 +2,7 @@
 
 - [Installation](installation.md): what the installer does, its options, where files go and how to fix problems.
 - [Getting started](getting-started.md): the first image, step by step.
-- [Editor and modes](editor.md): create, edit, inpaint, outpaint, extras, hires fix, drawing layer, variants, compare and console.
+- [Editor and modes](editor.md): create, edit, inpaint, outpaint, extras, hires fix, ControlNet, detailer, face swap, drawing layer, adjustments, variants, compare, Lightbox, prompt history and console.
 - [Keyboard shortcuts](keyboard-shortcuts.md): every shortcut in one table.
 - [Profiles and models](profiles-and-models.md): profiles, workflows, model selection, LoRAs, image references, prompt weights and model-specific notes.
 - [Settings](settings.md): ComfyUI paths, model folders, memory modes, previews, launch flags, external mode and environment variables.

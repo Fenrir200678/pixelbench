@@ -172,13 +172,22 @@ test('inspection offers fallbacks only while the preferred preprocessor is missi
   )
   assert.equal(core.apply, true)
   assert.equal(core.patch, false)
-  const aux = inspectControlNet({ Canny: {}, CannyEdgePreprocessor: {} }, [cannyFile], [funFile])
+  const aux = inspectControlNet(
+    { Canny: {}, CannyEdgePreprocessor: {} },
+    [cannyFile],
+    [funFile, 'Z-Image-Fun-Controlnet-Union-2.1.safetensors']
+  )
   assert.deepEqual(
     aux.preprocessors.map(({ id }) => id),
     ['none', 'canny']
   )
   assert.deepEqual(aux.models[0], { file: cannyFile, family: 'sdxl', union: false })
-  assert.deepEqual(aux.patches[0], { file: funFile, family: 'zimage', union: true })
+  assert.deepEqual(aux.patches[0], { file: funFile, family: 'zimage-turbo', union: true })
+  assert.deepEqual(aux.patches[1], {
+    file: 'Z-Image-Fun-Controlnet-Union-2.1.safetensors',
+    family: 'zimage',
+    union: true
+  })
 })
 
 test('the preprocessor preview builds a small graph', () => {

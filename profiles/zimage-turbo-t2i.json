@@ -75,7 +75,7 @@
   "img2img": { "denoise": ["sample", "denoise"] },
   "controlnet": {
     "kind": "patch",
-    "family": "zimage",
+    "family": "zimage-turbo",
     "node": "ZImageFunControlnet",
     "model": ["shift", 0],
     "vae": ["vae", 0],

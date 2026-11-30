@@ -9,6 +9,7 @@ const hiresOptions = ['both', 'low', 'high']
 
 // ControlNet files rarely carry metadata, so the file name names the family. Union models take a control type.
 const families = [
+  [/z[-_ ]?image[-_ ]?turbo/i, 'zimage-turbo'],
   [/z[-_ ]?image|lumina/i, 'zimage'],
   [/qwen/i, 'qwen-image'],
   [/flux/i, 'flux'],

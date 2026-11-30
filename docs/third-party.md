@@ -31,8 +31,8 @@ Full pinned commits:
 Notes:
 
 - The nodes run inside the private ComfyUI process that Pixelbench starts, not inside Pixelbench itself.
-- comfyui_controlnet_aux downloads the weights of a preprocessor from Hugging Face the first time it runs, into `.runtime/models/controlnet_aux`. These downloads are the only ones the private ComfyUI process makes; everything else stays offline.
-- Some nodes need extra Python packages (`gguf`, `sentencepiece`, `pillow`, `color-matcher`, `matplotlib`, `mss`, and an OpenCV package; for the preprocessors `scikit-image`, `scikit-learn`, `einops`, `omegaconf`, `addict`, `yacs` and a few smaller ones). The installer adds only the missing ones into `.runtime/python` with `pip --target`. Your ComfyUI environment is not changed.
+- comfyui_controlnet_aux downloads the weights of a preprocessor from Hugging Face the first time it runs (into `.runtime/models/controlnet_aux`, or the Hugging Face cache for `transformers`-based preprocessors such as OneFormer, MiDaS and Zoe). Pixelbench temporarily lifts offline mode only for these preprocessor downloads; everything else stays offline.
+- Some nodes need extra Python packages (`gguf`, `sentencepiece`, `pillow`, `color-matcher`, `matplotlib`, `mss`, and an OpenCV package; for the preprocessors `huggingface_hub`, `scipy`, `filelock`, `pyyaml`, `python-dateutil`, `scikit-image`, `scikit-learn`, `einops`, `omegaconf`, `addict`, `yacs`, `timm` and a few smaller ones). The installer adds only the missing ones into `.runtime/python` with `pip --target` (packages whose dependencies ComfyUI already provides, such as `timm` and `spandrel_extra_arches`, are installed with `--no-deps`). Your ComfyUI environment is not changed.
 
 ## Face swap
 
