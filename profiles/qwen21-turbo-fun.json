@@ -65,8 +65,8 @@
       "category": "vae",
       "label": "Qwen-Image 2.1 VAE",
       "files": [
-        "qwen_image_2.1_vae_bf16.safetensors",
-        "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors"
+        "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors",
+        "qwen_image_2.1_vae_bf16.safetensors"
       ]
     },
     {
