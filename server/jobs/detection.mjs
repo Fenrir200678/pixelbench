@@ -10,7 +10,8 @@ export const detectionNodes = [
   'BatchMasksNode',
   'MaskToImage',
   'PreviewImage',
-  'PreviewAny'
+  'PreviewAny',
+  'PrimitiveString'
 ]
 export const detectorFile = /^sam3[^\\/]*\.safetensors$/i
 const maxTerms = 4
@@ -36,10 +37,63 @@ export function detectionTerms(text, limit) {
   return terms
 }
 
+const maxPoints = 16
+
+// Click points in image pixels, such as samples along a brush stroke.
+function detectionPoints(points, width, height) {
+  if (!Array.isArray(points) || !points.length || points.length > maxPoints)
+    throw new Error('Invalid detection points.')
+  return points.map((point) => {
+    const x = Math.round(point?.x)
+    const y = Math.round(point?.y)
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x >= width || y >= height)
+      throw new Error('Invalid detection points.')
+    return { x, y }
+  })
+}
+
+// The smart brush: SAM3 segments the one object under the points. The coordinates must come from a node output.
+function pointGraph(data, jobId, detector, width, height) {
+  const points = detectionPoints(data.points, width, height)
+  const graph = {
+    image: { class_type: 'LoadImage', inputs: { image: jobId + '/image.png' } },
+    detector: { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: detector } },
+    coords: { class_type: 'PrimitiveString', inputs: { value: JSON.stringify(points) } },
+    detect0: {
+      class_type: 'SAM3_Detect',
+      inputs: {
+        model: ['detector', 0],
+        image: ['image', 0],
+        positive_coords: ['coords', 0],
+        threshold: 0.5,
+        refine_iterations: 2,
+        individual_masks: false
+      }
+    },
+    // As in the term graph, a blank first mask leads the batch, and the job drops it when collecting.
+    blank: { class_type: 'SolidMask', inputs: { value: 0, width, height } },
+    batch: { class_type: 'BatchMasksNode', inputs: { 'masks.mask0': ['blank', 0], 'masks.mask1': ['detect0', 0] } },
+    masks: { class_type: 'MaskToImage', inputs: { mask: ['batch', 0] } },
+    preview: { class_type: 'PreviewImage', inputs: { images: ['masks', 0] } }
+  }
+  return {
+    graph,
+    files: [{ name: 'image.png', payload: data.image }],
+    models: { 'detector.ckpt_name': detector },
+    terms: [],
+    label: 'Smart brush · ' + points.length + ' points'
+  }
+}
+
 // One SAM3 node per term, so every box keeps its term. Model and image are shared.
 export function detectionGraph(data, jobId, detectors) {
   const detector = data.detector ?? detectors[0]
   if (!detector || !detectors.includes(detector)) throw new Error('The SAM3 model for detection is missing.')
+  if (data.points !== undefined) {
+    const [width, height] = pngDimensions(data.image)
+    if (!width || !height || width > 8192 || height > 8192) throw new Error('Invalid PNG.')
+    return pointGraph(data, jobId, detector, width, height)
+  }
   const threshold = data.threshold
   if (typeof threshold !== 'number' || !Number.isFinite(threshold) || threshold < 0.05 || threshold > 0.95)
     throw new Error('Invalid detection threshold.')

@@ -17,6 +17,8 @@ export const canvasKeys = {
   largerBrush: '.',
   mask: 'H',
   clearMask: 'Shift+M',
+  // As Photoshop's quick selection.
+  smartBrush: 'W',
   zoomOut: '-',
   zoomActual: '0',
   zoomIn: '+',

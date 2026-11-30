@@ -250,6 +250,11 @@
 .canvas-tool-group .icon[aria-pressed='true'] {
   color: var(--accent-text);
 }
+/* Toggles with a label in the options slot, such as the smart brush. */
+.canvas-tool-options .tool-option[aria-pressed='true'] {
+  background: var(--surface-selected);
+  color: var(--accent-text);
+}
 /* The options slot has a fixed width so switching tools never moves the tool buttons. */
 .canvas-tool-options {
   --options-width: 360px;

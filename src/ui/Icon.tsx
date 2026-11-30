@@ -119,6 +119,7 @@ const icons = {
   star: Star,
   restore: Bandage,
   'mask-find': ScanSearch,
+  'smart-brush': WandSparkles,
   'mask-invert': Blend,
   'sort-newest': ArrowDownWideNarrow,
   'sort-oldest': ArrowUpNarrowWide

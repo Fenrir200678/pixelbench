@@ -178,19 +178,19 @@ async function detectBoxes(frame: Frame, settings: DetailerSettings, model: stri
   }
 }
 
-// SAM3 in ComfyUI: one binary mask per object found for the text terms, at the size of the image.
-export async function samMasks(
-  runner: Runner,
-  frame: Frame,
-  search: { terms: string; limit: number; threshold: number; checkpoint: string }
-) {
+// What SAM3 looks for: text terms, or click points in image pixels for the one object under them.
+export type SamSearch = { checkpoint: string } & (
+  { terms: string; limit: number; threshold: number } | { points: { x: number; y: number }[] }
+)
+
+// SAM3 in ComfyUI: one binary mask per object found, at the size of the image.
+export async function samMasks(runner: Runner, frame: Frame, search: SamSearch) {
+  const { checkpoint, ...query } = search
   const done = await runner.job({
     tool: 'detect',
     image: await asBase64(flattened(surface(frame), frame.w, frame.h)),
-    terms: search.terms,
-    limit: search.limit,
-    threshold: search.threshold,
-    detector: search.checkpoint
+    ...query,
+    detector: checkpoint
   })
   if (!done) return undefined
   try {

@@ -3,20 +3,22 @@ import { api } from '../api/client.js'
 import { samMasks } from '../editor/detailer.js'
 import { prepare } from '../editor/generation.js'
 import { growRange, type MaskMode, type MaskTarget } from '../editor/maskHelper.js'
+import { strokePoints } from '../editor/smartBrush.js'
 import { readStorage, writeStorage } from '../helpers/storage.js'
 import { frameFromRawResponse } from '../image/files.js'
-import { maskStroke, type Mask } from '../image/mask.js'
-import { combineMask, invertMask, unionMask } from '../image/pixels.js'
+import { Mask, maskStroke } from '../image/mask.js'
+import { combineMask, invertMask, keepMainAreas, unionMask } from '../image/pixels.js'
 import type { Status } from '../types/api.js'
 import type { Notice, Work } from '../types/editor.js'
-import type { Frame } from '../types/image.js'
+import type { Frame, Stroke } from '../types/image.js'
 import type { useBackgroundRemoval } from './useBackgroundRemoval.js'
 import type { Runner, Stage } from './useGeneration.js'
 
 const storageKey = 'pixelbench-mask-helper-v1'
 // mode: how a found area joins the painted mask. grow: pixels added around it. terms: the last typed search.
-type MaskHelperSettings = { mode: MaskMode; grow: number; terms: string }
-const initialSettings: MaskHelperSettings = { mode: 'replace', grow: 8, terms: '' }
+// smart: the mask brush snaps to the object under each stroke.
+type MaskHelperSettings = { mode: MaskMode; grow: number; terms: string; smart: boolean }
+const initialSettings: MaskHelperSettings = { mode: 'replace', grow: 8, terms: '', smart: false }
 // SAM3 settings for masks: every match counts, as many as the detection allows.
 const samLimit = 8
 const samThreshold = 0.4
@@ -42,6 +44,7 @@ export function useMaskHelper({ status, document, background, run, blocked, noti
     latest.current = document
   })
   const checkpoint = status?.detectors?.[0]
+  const growValue = Math.min(growRange[1], Math.max(growRange[0], Number(settings.grow) || 0))
   const work = document.work
 
   function update(patch: Partial<MaskHelperSettings>) {
@@ -126,6 +129,38 @@ export function useMaskHelper({ status, document, background, run, blocked, noti
     ])
   }
 
+  // Smart brush: the stroke was painted as usual. SAM3 finds the object under it, and the object's mask takes the
+  // stroke's place: added for the brush, cut out for the eraser. Strokes painted meanwhile stay on top.
+  function snap(stroke: Stroke, before: Stroke[]) {
+    const image = work?.image
+    if (!image || !checkpoint || !stroke.points.length) return
+    if (blocked) {
+      notice('Der Smart-Pinsel wartet nicht auf laufende Jobs. Der Strich bleibt, wie er ist.', true)
+      return
+    }
+    const points = strokePoints(stroke.points, image.w, image.h)
+    const grow = growValue
+    void run([
+      async (runner) => {
+        const found = await samMasks(runner, image, { points, checkpoint })
+        const object = found && keepMainAreas(unionMask(found.masks, image.w * image.h), image.w, image.h)
+        const current = latest.current.work
+        const index = current?.image === image ? current.strokes.indexOf(stroke) : -1
+        if (!object || !current || index < 0) return undefined
+        if (!object.some(Boolean)) {
+          notice('Kein Objekt unter dem Strich erkannt. Der Strich bleibt, wie er ist.', true)
+          return undefined
+        }
+        const base = new Mask(image.w, image.h, before).get().alpha
+        const alpha = combineMask(base, object, image.w, image.h, stroke.erase ? 'subtract' : 'add', grow)
+        const after = current.strokes.slice(index + 1)
+        const strokes = [...(alpha.some(Boolean) ? [maskStroke(alpha, image.w, image.h)] : []), ...after]
+        latest.current.commit({ ...current, strokes })
+        return undefined
+      }
+    ])
+  }
+
   // Inverting needs no job: it flips the painted mask, so the area around a selection becomes the mask.
   function invert() {
     const image = work?.image
@@ -134,10 +169,13 @@ export function useMaskHelper({ status, document, background, run, blocked, noti
   }
 
   return {
-    settings: { ...settings, grow: Math.min(growRange[1], Math.max(growRange[0], Number(settings.grow) || 0)) },
+    settings: { ...settings, grow: growValue },
     update,
     mask,
     invert,
+    snap,
+    // The smart brush needs a SAM3 checkpoint, as the text terms do.
+    smart: settings.smart && Boolean(checkpoint),
     ready: Boolean(work) && !blocked,
     // Subject and background need BiRefNet, text terms need a SAM3 checkpoint.
     subjectReady: background.ready,

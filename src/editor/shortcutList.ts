@@ -46,6 +46,7 @@ export const shortcutGroups: ShortcutGroup[] = [
       { label: 'Pinselgröße', keys: [canvasKeys.smallerBrush, canvasKeys.largerBrush] },
       { label: 'Maske ein- oder ausblenden', keys: [canvasKeys.mask] },
       { label: 'Maske leeren', keys: [canvasKeys.clearMask] },
+      { label: 'Smart-Pinsel ein oder aus', keys: [canvasKeys.smartBrush] },
       { label: 'Als Startbild setzen', keys: [canvasKeys.baseline] },
       { label: 'Bildanpassungen ein- oder ausblenden', keys: [canvasKeys.adjust] },
       { label: 'Vorschau der Bildanpassungen ein- oder ausblenden', keys: ['V'] },

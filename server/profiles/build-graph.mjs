@@ -218,8 +218,10 @@ export function buildGraph(profile, data, jobId) {
     delete graph.source
     delete graph.latent
   }
-  if (data.tool === 'outpaint' && profile.id === 'qwen21-turbo-fun') {
-    // The expanded input contains filler pixels. Guide the extension with the masked ControlNet input.
+  if ((data.tool === 'inpaint' || data.tool === 'outpaint') && profile.id === 'qwen21-turbo-fun') {
+    // No edit reference: Qwen 2.1 would hold on to what the reference shows inside the mask and read the prompt as a
+    // vague edit, so a replacement barely changes. Outpaint inputs also contain filler pixels. The masked ControlNet
+    // input carries the surroundings.
     delete graph.encode.inputs['images.image_1']
   }
   if (profile.bindings.mask && !qwenFunEdit) {

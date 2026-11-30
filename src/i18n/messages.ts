@@ -505,6 +505,16 @@ export const english: Record<string, string> = {
     'The image is cropped from the center to the new aspect ratio.',
   'Lanczos (ohne Modell)': 'Lanczos (no model)',
   'Maske erzeugen': 'Create mask',
+  Smart: 'Smart',
+  'Smart-Pinsel ({{key}}): Kurz in das Objekt malen, nicht an seinem Rand entlang. Beim Loslassen erkennt SAM3 das Objekt und die Maske rastet daran ein. Das dauert pro Strich ein paar Sekunden, beim ersten Mal länger. Der Radierer entfernt ein Objekt auf dieselbe Weise.':
+    'Smart brush ({{key}}): paint briefly inside the object, not along its edge. When you let go, SAM3 finds the object and the mask snaps to it. This takes a few seconds per stroke, longer the first time. The eraser removes an object the same way.',
+  'Smart-Pinsel ein oder aus': 'Smart brush on or off',
+  'Der Smart-Pinsel braucht ein SAM3-Modell unter „checkpoints“, wie beim Detailer.':
+    'The smart brush needs a SAM3 model under "checkpoints", as for the detailer.',
+  'Der Smart-Pinsel wartet nicht auf laufende Jobs. Der Strich bleibt, wie er ist.':
+    'The smart brush does not wait for running jobs. The stroke stays as painted.',
+  'Kein Objekt unter dem Strich erkannt. Der Strich bleibt, wie er ist.':
+    'No object found under the stroke. The stroke stays as painted.',
   'Maske aus Begriffen oder dem Motiv erzeugen': 'Create a mask from terms or the subject',
   'Was soll maskiert werden?': 'What should be masked?',
   Maskieren: 'Mask',

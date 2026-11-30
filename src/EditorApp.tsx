@@ -361,6 +361,7 @@ export function EditorApp() {
     canFrame,
     canToggleMask,
     canClearMask: tool === 'inpaint' && hasMask,
+    canSmartBrush: tool === 'inpaint' && editorGeneration.maskHelper.termsReady,
     canSetBaseline,
     canAdjust: canAdjust || adjustments.open,
     paintBrush: tools.paintBrush && Boolean(drawing),
@@ -373,6 +374,7 @@ export function EditorApp() {
     toggleFrame: tools.toggleFrame,
     toggleMask: tools.toggleMask,
     clearMask: tools.clearMask,
+    toggleSmartBrush: () => editorGeneration.maskHelper.update({ smart: !editorGeneration.maskHelper.settings.smart }),
     resizeBrush: tools.resizeBrush,
     zoom: zoomCanvas,
     // While adjusting, V flips the adjustment preview instead of the variant before/after.

@@ -305,3 +305,35 @@ export function combineMask(
   }
   return result
 }
+
+/**
+ * Keeps the connected areas of a mask that reach share of the largest one. SAM3 adds small patches around points that
+ * landed on a neighboring object; they drop out here, the object itself stays whole.
+ */
+export function keepMainAreas(alpha: Uint8ClampedArray, w: number, h: number, share = 0.05) {
+  const labels = new Int32Array(alpha.length)
+  const sizes = [0]
+  const stack: number[] = []
+  for (let start = 0; start < alpha.length; start++) {
+    if (!alpha[start] || labels[start]) continue
+    const label = sizes.length
+    let size = 0
+    labels[start] = label
+    stack.push(start)
+    while (stack.length) {
+      const i = stack.pop()!
+      size++
+      const x = i % w
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
+        if (j < 0 || j >= alpha.length || !alpha[j] || labels[j]) continue
+        labels[j] = label
+        stack.push(j)
+      }
+    }
+    sizes.push(size)
+  }
+  const limit = Math.max(...sizes) * share
+  const result = new Uint8ClampedArray(alpha.length)
+  for (let i = 0; i < alpha.length; i++) if (labels[i] && sizes[labels[i]] >= limit) result[i] = alpha[i]
+  return result
+}

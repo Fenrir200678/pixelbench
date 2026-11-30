@@ -43,6 +43,7 @@ Shortcuts work while no text field has focus. The same list is in the app under 
 | , and .                   | Smaller and larger brush                                    |
 | H                         | Show or hide the mask                                       |
 | Shift+M                   | Clear the mask                                              |
+| W                         | Smart brush on or off (Inpaint)                             |
 | S                         | Set as starting image                                       |
 | A                         | Show or hide image adjustments                              |
 | V                         | Show or hide the adjustment preview (while adjusting)       |

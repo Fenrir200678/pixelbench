@@ -4,7 +4,7 @@ import { canvasKeys } from '../../editor/tools.js'
 import type { MaskHelper } from '../../hooks/useMaskHelper.js'
 import type { Tool } from '../../types/editor.js'
 import { Button } from '../../ui/Button.js'
-import { MaskHelperButton } from './MaskHelper.js'
+import { MaskHelperButton, SmartBrushToggle } from './MaskHelper.js'
 import { BrushSize, FrameOptions, MaskOptions, PaintOptions, type FrameControls } from './ToolOptions.js'
 
 type Props = {
@@ -184,6 +184,7 @@ function ToolContext({ context, ...props }: Props & { context: Context }) {
     return (
       <>
         <BrushSize size={props.brushSize} onSize={props.onBrush} />
+        {props.maskHelper && <SmartBrushToggle helper={props.maskHelper} />}
         <MaskOptions
           showMask={props.showMask}
           canToggleMask={props.canToggleMask}

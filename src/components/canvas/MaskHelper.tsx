@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { growRange, maskPresets, type MaskMode } from '../../editor/maskHelper.js'
+import { canvasKeys } from '../../editor/tools.js'
 import type { MaskHelper } from '../../hooks/useMaskHelper.js'
 import { Button } from '../../ui/Button.js'
 import { NumberField } from '../../ui/NumberField.js'
@@ -197,5 +198,32 @@ export function MaskHelperButton({ helper, hasMask }: { helper: MaskHelper; hasM
           document.body
         )}
     </>
+  )
+}
+
+/** Toggles the smart brush: each mask stroke snaps to the object under it. */
+export function SmartBrushToggle({ helper }: { helper: MaskHelper }) {
+  const { t } = useTranslation()
+  const on = helper.settings.smart
+  return (
+    <Button
+      id="smart-brush"
+      className="quiet compact tool-option"
+      icon="smart-brush"
+      aria-pressed={on && helper.termsReady}
+      aria-keyshortcuts={canvasKeys.smartBrush}
+      disabled={!helper.termsReady}
+      title={
+        helper.termsReady
+          ? t(
+              'Smart-Pinsel ({{key}}): Kurz in das Objekt malen, nicht an seinem Rand entlang. Beim Loslassen erkennt SAM3 das Objekt und die Maske rastet daran ein. Das dauert pro Strich ein paar Sekunden, beim ersten Mal länger. Der Radierer entfernt ein Objekt auf dieselbe Weise.',
+              { key: canvasKeys.smartBrush }
+            )
+          : t('Der Smart-Pinsel braucht ein SAM3-Modell unter „checkpoints“, wie beim Detailer.')
+      }
+      onClick={() => helper.update({ smart: !on })}
+    >
+      <span>{t('Smart')}</span>
+    </Button>
   )
 }

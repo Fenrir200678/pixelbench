@@ -20,6 +20,7 @@ type Actions = {
   canFrame: boolean
   canToggleMask: boolean
   canClearMask: boolean
+  canSmartBrush: boolean
   canSetBaseline: boolean
   canAdjust: boolean
   paintBrush: boolean
@@ -32,6 +33,7 @@ type Actions = {
   toggleFrame: () => void
   toggleMask: () => void
   clearMask: () => void
+  toggleSmartBrush: () => void
   resizeBrush: (direction: -1 | 1) => void
   zoom: (direction: -1 | 0 | 1) => void
   fit: () => void
@@ -117,6 +119,7 @@ export function useShortcuts(actions: Actions) {
     else if (shortcut === canvasKeys.frame && actions.canFrame && !event.repeat) actions.toggleFrame()
     else if (shortcut === canvasKeys.mask && actions.canToggleMask && !event.repeat) actions.toggleMask()
     else if (shortcut === canvasKeys.clearMask && actions.canClearMask && !event.repeat) actions.clearMask()
+    else if (shortcut === canvasKeys.smartBrush && actions.canSmartBrush && !event.repeat) actions.toggleSmartBrush()
     else if (shortcut === canvasKeys.baseline && actions.canSetBaseline && !event.repeat) actions.setBaseline()
     else if (shortcut === canvasKeys.adjust && actions.canAdjust && !event.repeat) actions.toggleAdjust()
     else if (shortcut === exportKey && !event.repeat) actions.exportImage()

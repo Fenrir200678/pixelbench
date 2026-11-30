@@ -77,7 +77,7 @@ Both profiles prefer the [Texture-Fix VAE](https://huggingface.co/madebyollin/te
 This profile uses the Turbo weights and their fixed sigma schedule. Under **Render**, **ControlNet strength** is set per mode from 0 to 1.
 
 - In **Edit**, the Canny edges of the input image guide the structure, with a default strength of 0.35.
-- In **Inpaint** and **Outpaint**, the strength starts at 1 and the Pixelbench mask controls the adapter and the sampling. In Outpaint the image context comes from the masked ControlNet input.
+- In **Inpaint** and **Outpaint**, the strength starts at 1 and the Pixelbench mask controls the adapter and the sampling. In both, the image context comes from the masked ControlNet input; the image is not passed to Qwen as an edit reference, which would hold the masked area to what it showed and keep a replacement from happening.
 
 The [Fun ControlNet adapter from Alibaba PAI](https://huggingface.co/alibaba-pai/Qwen-Image-2.1-Fun-Controlnet-Union) belongs in `model_patches` under a configured model root folder.
 

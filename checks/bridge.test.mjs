@@ -65,7 +65,8 @@ test('Qwen Fun uses edges for edits and a mask for inpainting and outpainting', 
     assert.deepEqual(graph.mask.inputs, { image: 'job/mask.png', channel: 'red' })
     assert.deepEqual(graph.patch.inputs.mask, ['mask', 0])
     assert.deepEqual(graph.latent.inputs.mask, ['mask', 0])
-    assert.deepEqual(graph.encode.inputs['images.image_1'], tool === 'inpaint' ? ['image', 0] : undefined)
+    assert.equal(graph.encode.inputs['images.image_1'], undefined)
+    assert.deepEqual(graph.patch.inputs.inpaint_image, ['image', 0])
     assert.equal(graph.patch.inputs.strength, 1)
     assert.deepEqual(files[1], { name: 'mask.png', payload: 'mask-payload', size: args.size })
   }
@@ -403,6 +404,29 @@ test('detection gives every SAM3 term a limit and keeps an empty result valid', 
   assert.throws(() => detectionGraph({ ...data, threshold: 1 }, 'job', ['sam3.safetensors']), /threshold/)
   assert.ok(detectorFile.test('sam3.1_multiplex_fp16.safetensors'))
   assert.ok(!detectorFile.test('sdxl.safetensors'))
+
+  // Smart brush: click points instead of terms, passed through a string node, one mask for the object.
+  const brush = {
+    tool: 'detect',
+    image: header.toString('base64'),
+    points: [
+      { x: 10.4, y: 20 },
+      { x: 600, y: 400 }
+    ]
+  }
+  const snap = detectionGraph(brush, 'job', ['sam3.safetensors'])
+  assert.deepEqual(JSON.parse(snap.graph.coords.inputs.value), [
+    { x: 10, y: 20 },
+    { x: 600, y: 400 }
+  ])
+  assert.deepEqual(snap.graph.detect0.inputs.positive_coords, ['coords', 0])
+  assert.equal(snap.graph.detect0.inputs.conditioning, undefined)
+  assert.equal(snap.graph.detect0.inputs.individual_masks, false)
+  assert.deepEqual(snap.graph.batch.inputs['masks.mask1'], ['detect0', 0])
+  assert.deepEqual(snap.graph.masks.inputs.mask, ['batch', 0])
+  assert.deepEqual(snap.terms, [])
+  assert.throws(() => detectionGraph({ ...brush, points: [{ x: 1216, y: 0 }] }, 'job', ['sam3.safetensors']), /points/)
+  assert.throws(() => detectionGraph({ ...brush, points: [] }, 'job', ['sam3.safetensors']), /points/)
 })
 
 test('the upscale-only profile scales with the chosen model and needs no prompt', () => {

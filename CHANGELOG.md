@@ -6,9 +6,14 @@ All notable changes to Pixelbench. Versions follow [Semantic Versioning](https:/
 
 ### Added
 
+- **Smart mask brush** in Inpaint: with _Smart_ on, a rough mask stroke snaps to the object under it (SAM3 point prompts), and an eraser stroke cuts the object out of the mask.
 - **Mask helper** in Inpaint: _Create mask_ in the mask toolbar masks what you type (SAM3 terms such as `car, dog`) or a quick choice (Subject and Background with BiRefNet, People, Faces, Hair, Clothing and Sky with SAM3). The found area replaces, extends or cuts the mask, grows by up to 64 px, and _Invert mask_ swaps masked and unmasked areas. Results stay editable with the brush and undoable.
 - **Restore** in Extras: repairs worn photos with Qwen-Image 2.1 Edit and the Restore LoRA by ausboss (_Fidelity_ sets the LoRA strength), then optionally colorizes them in a second pass with optional color hints. The two steps run in order on the selected variant or the open image, at about 2 MP, with the Qwen-Image 2.1 models chosen for Edit.
 - **Kandinsky ImageSR 2.0** as a second upscaler in Extras: the Upscale section now has an _Upscale model_ tab (ESRGAN-style models and Lanczos) and a _Kandinsky_ tab with the model bundle and _Creativity_ (0 to 8). It adds detail at ×1, ×2 or ×4 and scales to the exact target size with Lanczos. The installer adds the `kandinsky-imagesr` node on Windows and Linux (NVIDIA GPU with bfloat16 needed). The BF16 or GGUF model folder goes into `diffusers` in a model root folder; Pixelbench does not download it.
+
+### Fixed
+
+- Qwen-Image 2.1 Turbo · Fun ControlNet now replaces the masked area in Inpaint. The image was also passed to Qwen as an edit reference, which held the area to what it showed, so prompts such as sometimesbarely changed anything.
 
 ## [0.7.0-beta.1]
 

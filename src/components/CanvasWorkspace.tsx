@@ -165,6 +165,9 @@ export function CanvasWorkspace({
       ? { ...work, drawing: [...(work.drawing ?? []), stroke] }
       : { ...work, strokes: [...work.strokes, stroke] }
     document.commit(next, layer)
+    // The smart brush replaces the rough stroke with the mask of the object under it.
+    const helper = editorGeneration.maskHelper
+    if (tool === 'inpaint' && helper.smart && !stroke.color) helper.snap(stroke, work.strokes)
   }
 
   return (
