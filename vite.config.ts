@@ -42,6 +42,8 @@ export default defineConfig({
   ],
   // ONNX Runtime Web finds its .wasm next to its own module. Pre-bundling would move the module away from it.
   optimizeDeps: { exclude: ['onnxruntime-web'] },
+  // The app is served from localhost, so one larger main chunk costs nothing worth splitting for.
+  build: { chunkSizeWarningLimit: 1000 },
   server: {
     host: '127.0.0.1',
     port: 5173,

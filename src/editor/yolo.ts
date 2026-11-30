@@ -17,7 +17,7 @@ function session(model: string) {
       // The page is not cross-origin isolated, so WebAssembly threads are unavailable.
       ort.env.wasm.numThreads = 1
       const response = await fetch('/api/yolo/' + encodeURIComponent(model))
-      if (!response.ok) throw new Error('Das YOLO-Modell konnte nicht geladen werden.')
+      if (!response.ok) throw new Error('The YOLO model could not be loaded.')
       const bytes = new Uint8Array(await response.arrayBuffer())
       return ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] })
     })()
