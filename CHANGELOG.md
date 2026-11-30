@@ -2,29 +2,25 @@
 
 All notable changes to Pixelbench. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
-
-### Added
-
-- **ControlNet**: its own section in Create, Edit, Inpaint and Outpaint, modeled on Forge's ControlNet with three units. Each unit takes the editor image (lined up with the generation area) or an image of its own, a control type, a preprocessor with its thresholds, Pixel Perfect or a fixed resolution, a model, a weight and a timestep range. The preview runs only the preprocessor and can be used as the control image. Units also guide the hires fix (both passes, render only or hires only) and every detailer crop, and they are written to the image metadata in Forge's format and read back by _Send to_. SDXL uses ControlNet models from `controlnet` (union models get their control type), Z-Image, Z-Image Turbo and Qwen-Image 2.1 the Fun ControlNet Union patches from `model_patches` (with separate matching for Z-Image base and Z-Image Turbo). The preprocessors come from comfyui_controlnet_aux, which the installer adds; their weights download from Hugging Face the first time each one runs. Tooltips explain every control type, preprocessor, slider and unit option.
-- **Lightbox**: clicking thumbnails for ControlNet control/map images, Edit image references or the Face swap face image opens a full-window Lightbox with pointer-centered zoom, drag pan, double-click between fit and 100%, `0`/`1`/`+`/`-` shortcuts, `Left`/`Right` switching with a filmstrip and crisp pixels from 200% zoom up.
-- **Prompt history favorites**: _All_ and _Favorites_ tabs with counts, a star toggle on each entry and keyboard navigation (`ArrowUp`/`ArrowDown`/`Enter` in search, `ArrowLeft`/`ArrowRight`/`Home`/`End` across tabs).
-- **Clearable model dropdowns**: manually chosen ControlNet models and non-default workflow model slots show a clear (`×`) button to reset back to the auto-suggested or default model.
-
-### Fixed
-
-- Added `timm` (installed with `--no-deps`) to `comfyui_controlnet_aux`'s setup requirements so `normal_bae` and `seg_ufade20k` load cleanly, and allowed `transformers`-based preprocessors (`OneFormer`, `MiDaS`, `Zoe`) to fetch their weights on first run inside the otherwise offline private ComfyUI worker.
-- Separated `zimage` and `zimage-turbo` ControlNet families so Z-Image Turbo selects `Z-Image-Turbo-Fun-Controlnet-Union-2.1-2602-8steps` instead of the base Z-Image ControlNet, and shows the missing-model download note whenever no model for the active family is installed.
-
 ## [0.7.0-beta.1]
 
 ### Added
 
 - **Face swap**: its own section in Create, Edit, Inpaint and Outpaint, built like the Detailer. Pick a face image (or take the shown image), then swap the largest or every face in the shown image or, with _Apply when generating_, after each render. Swapping uses hyperswap (256 px) or inswapper (128 px); the Restore tab sharpens the swapped face with GPEN (up to 2048 px), GFPGAN or CodeFormer; the Advanced tab holds the detection threshold and the model files. It runs on Pixelbench's own slim ComfyUI node with ONNX Runtime and needs `hyperswap_1a_256.onnx` or `inswapper_128.onnx` and insightface's `buffalo_l` models in your model folders.
 
+- **ControlNet**: its own section in Create, Edit, Inpaint and Outpaint, modeled on Forge's ControlNet with three units. Each unit takes the editor image (lined up with the generation area) or an image of its own, a control type, a preprocessor with its thresholds, Pixel Perfect or a fixed resolution, a model, a weight and a timestep range. The preview runs only the preprocessor and can be used as the control image. Units also guide the hires fix (both passes, render only or hires only) and every detailer crop, and they are written to the image metadata in Forge's format and read back by _Send to_. SDXL uses ControlNet models from `controlnet` (union models get their control type), Z-Image, Z-Image Turbo and Qwen-Image 2.1 the Fun ControlNet Union patches from `model_patches` (with separate matching for Z-Image base and Z-Image Turbo). The preprocessors come from comfyui_controlnet_aux, which the installer adds; their weights download from Hugging Face the first time each one runs. Tooltips explain every control type, preprocessor, slider and unit option.
+- **Lightbox**: clicking thumbnails for ControlNet control/map images, Edit image references or the Face swap face image opens a full-window Lightbox with pointer-centered zoom, drag pan, double-click between fit and 100%, `0`/`1`/`+`/`-` shortcuts, `Left`/`Right` switching with a filmstrip and crisp pixels from 200% zoom up.
+- **Prompt history favorites**: _All_ and _Favorites_ tabs with counts, a star toggle on each entry and keyboard navigation (`ArrowUp`/`ArrowDown`/`Enter` in search, `ArrowLeft`/`ArrowRight`/`Home`/`End` across tabs).
+- **Clearable model dropdowns**: manually chosen ControlNet models and non-default workflow model slots show a clear (`×`) button to reset back to the auto-suggested or default model.
+
 ### Changed
 
 - The installer asks before it downloads each of its own small models (YOLO detection, the face swap content check). Declined downloads print the link and the target path for a manual download later.
+
+### Fixed
+
+- Added `timm` (installed with `--no-deps`) to `comfyui_controlnet_aux`'s setup requirements so `normal_bae` and `seg_ufade20k` load cleanly, and allowed `transformers`-based preprocessors (`OneFormer`, `MiDaS`, `Zoe`) to fetch their weights on first run inside the otherwise offline private ComfyUI worker.
+- Separated `zimage` and `zimage-turbo` ControlNet families so Z-Image Turbo selects `Z-Image-Turbo-Fun-Controlnet-Union-2.1-2602-8steps` instead of the base Z-Image ControlNet, and shows the missing-model download note whenever no model for the active family is installed.
 
 ## [0.6.0-beta.1]
 
