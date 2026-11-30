@@ -30,6 +30,8 @@ const state = stateDirectory ? resolve(stateDirectory) : root
 const runtime = join(state, '.runtime')
 const settingsFile = join(state, '.settings.json')
 const manifest = JSON.parse(await readFile(new URL('./setup/manifest.json', import.meta.url), 'utf8'))
+// Nodes limited to some platforms, such as CUDA-only ones, are skipped elsewhere.
+manifest.nodes = manifest.nodes.filter((node) => !node.platforms || node.platforms.includes(process.platform))
 
 let options
 try {

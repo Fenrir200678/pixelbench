@@ -23,6 +23,8 @@ const kjNodesFolder = 'ComfyUI-KJNodes'
 const krea2EditFolder = 'comfyui-krea2edit'
 // Optional ControlNet preprocessors. Their weights download on first use into the runtime's models folder.
 const controlnetAuxFolder = 'comfyui_controlnet_aux'
+// Optional generative upscaler. CUDA only, so the installer skips it on macOS.
+const superResolutionFolder = 'kandinsky-imagesr'
 // Pixelbench's own nodes ship in the repository's nodes/ folder, such as the face swap.
 const localNodes = fileURLToPath(new URL('../../nodes', import.meta.url))
 const faceSwapFolder = 'pixelbench_faceswap'
@@ -78,7 +80,8 @@ export function createWorker(config, runtime, token = randomBytes(32).toString('
         seedVarianceFolder,
         kjNodesFolder,
         krea2EditFolder,
-        controlnetAuxFolder
+        controlnetAuxFolder,
+        superResolutionFolder
       ].map((folder) =>
         access(join(customNodes, folder, '__init__.py')).then(
           () => folder,
@@ -93,6 +96,7 @@ export function createWorker(config, runtime, token = randomBytes(32).toString('
     const kjNodes = installed.includes(kjNodesFolder) ? kjNodesFolder : undefined
     const krea2Edit = installed.includes(krea2EditFolder) ? krea2EditFolder : undefined
     const controlnetAux = installed.includes(controlnetAuxFolder) ? controlnetAuxFolder : undefined
+    const superResolution = installed.includes(superResolutionFolder) ? superResolutionFolder : undefined
     const faceSwap = await access(join(localNodes, faceSwapFolder, '__init__.py')).then(
       () => faceSwapFolder,
       () => undefined
@@ -105,6 +109,7 @@ export function createWorker(config, runtime, token = randomBytes(32).toString('
       kjNodes,
       krea2Edit,
       controlnetAux,
+      superResolution,
       faceSwap
     ].filter(Boolean)
     if (enabledNodes.length) {

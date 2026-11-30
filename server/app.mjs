@@ -76,6 +76,10 @@ async function status(fresh = false) {
       refinementModels: backend.inspected.refinementModels.map(({ file }) => file),
       loras: backend.inspected.loras,
       upscalers: backend.inspected.upscalers,
+      superResolution: {
+        available: backend.inspected.superResolution.available,
+        models: backend.inspected.superResolution.models.map(({ name }) => name)
+      },
       tiledUpscale: backend.inspected.tiledUpscale,
       seedVariance: backend.inspected.seedVariance,
       colorMatch: backend.inspected.colorMatch,

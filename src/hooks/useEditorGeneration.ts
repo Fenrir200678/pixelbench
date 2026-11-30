@@ -122,6 +122,7 @@ export function useEditorGeneration({
       workflow.lorasReady &&
       areaReady &&
       workflow.hiresRunnable &&
+      (!upscaling || workflow.upscaleRunnable) &&
       controlnet.ready
     )
   const replayProfile = status?.profiles.find((item) => item.id === candidate?.prepared.request.profile)
@@ -416,7 +417,8 @@ export function useEditorGeneration({
             seed: 0,
             parameters: {},
             models: {},
-            upscaler: workflow.upscale.upscaler
+            upscaler: workflow.upscale.upscaler,
+            superResolution: workflow.superResolutionRequest
           })
         )
       ])

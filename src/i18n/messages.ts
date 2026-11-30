@@ -504,6 +504,17 @@ export const english: Record<string, string> = {
   'Das Bild wird mittig auf das neue Seitenverhältnis beschnitten.':
     'The image is cropped from the center to the new aspect ratio.',
   'Lanczos (ohne Modell)': 'Lanczos (no model)',
+  Upscaler: 'Upscaler',
+  'Kandinsky-Modell': 'Kandinsky model',
+  Kreativität: 'Creativity',
+  'Wie frei das Modell Details ergänzt. Niedrige Werte erhalten feine Details und Schrift.':
+    'How freely the model adds detail. Low values keep fine detail and text.',
+  'Ergänzt Details. Rechnet mit ×1, ×2 oder ×4 und skaliert danach per Lanczos auf die Zielgröße.':
+    'Adds detail. Runs at ×1, ×2 or ×4, then scales to the target size with Lanczos.',
+  'Kandinsky ImageSR ist nicht installiert. Die Installation richtet es unter Windows ein. Es braucht eine NVIDIA-GPU.':
+    'Kandinsky ImageSR is not installed. The installer sets it up on Windows. It needs an NVIDIA GPU.',
+  'Kein Kandinsky-ImageSR-Modell gefunden. Der Modellordner mit „model_index.json“ gehört unter „diffusers“ in einen Modell-Stammordner.':
+    'No Kandinsky ImageSR model found. Put the model folder with "model_index.json" under "diffusers" in a model root folder.',
   'Beim Generieren anwenden': 'Apply when generating',
   Neu: 'New',
   Variation: 'Variation',

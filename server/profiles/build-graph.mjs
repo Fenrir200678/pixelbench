@@ -15,6 +15,7 @@ import {
 } from './image-to-image.mjs'
 import { ggufFile, ggufLoader } from './model-files.mjs'
 import { controlUnits, useControlNets } from './controlnet.mjs'
+import { useSuperResolution } from './super-resolution.mjs'
 import { hasWeights, stripWeights } from '../../src/editor/promptWeights.ts'
 
 // Inserts a LoRA loader chain after the profile's model output and rewires every consumer.
@@ -195,7 +196,9 @@ export function buildGraph(profile, data, jobId) {
       // The plain upscaler: an upscale model or Lanczos alone, cropped from the center to the exact size.
       checkCover(source, size)
       upscaler = data.upscaler
-      if (upscaler === 'lanczos') {
+      if (data.superResolution !== undefined)
+        upscaler = useSuperResolution(graph, profile.superResolutionCatalog, data.superResolution, source, size)
+      else if (upscaler === 'lanczos') {
         graph.scale.inputs.image = ['upscaleSource', 0]
         delete graph.upscale
         delete graph.upscaleModel

@@ -16,7 +16,8 @@ export const categories = [
   'upscale_models',
   'background_removal',
   'faceswap',
-  'face_restore'
+  'face_restore',
+  'diffusers'
 ]
 export const memoryModes = {
   balanced: { name: 'Ausgewogen', flags: ['--cache-classic'] },
@@ -49,7 +50,8 @@ export const defaults = {
     upscale_models: [],
     background_removal: [],
     faceswap: [],
-    face_restore: []
+    face_restore: [],
+    diffusers: []
   }
 }
 const subdirs = {
@@ -63,7 +65,9 @@ const subdirs = {
   upscale_models: ['upscale_models', 'ESRGAN', 'RealESRGAN'],
   background_removal: ['background_removal'],
   faceswap: ['insightface', 'faceswap'],
-  face_restore: ['facerestore_models', 'GFPGAN', 'CodeFormer']
+  face_restore: ['facerestore_models', 'GFPGAN', 'CodeFormer'],
+  // Diffusers model folders, such as the Kandinsky ImageSR bundles.
+  diffusers: ['diffusers']
 }
 
 // Flags Pixelbench sets itself or that would open the private process to the network or to other folders.

@@ -76,12 +76,16 @@ Extras has three jobs.
 
 **Generation data.** Drop an image on the field at the top of the section, or click the field to choose a file, to read its stored generation data (prompt, negative prompt, seed, settings and raw data). The image appears there as a thumbnail next to its data, and the canvas keeps the open image. The × button clears the field. You can copy values, **Send to canvas** to open the image, or send the settings to Create, Edit or Inpaint (everything except the model). An image dropped on the canvas always opens, as in the other modes, and does not fill this section. Data written by Forge, ComfyUI tools and Pixelbench is readable.
 
-**Upscale (upscaler only).** Enlarges the whole working image with an upscale model, or with Lanczos if you choose no model. There is no prompt and no diffusion model.
+**Upscale (upscaler only).** Enlarges the whole working image. There is no prompt. The section has two tabs:
+
+- **Upscale model** enlarges with an upscale model, or with Lanczos if you choose no model. It adds no detail.
+- **Kandinsky** uses [Kandinsky ImageSR 2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0), a generative upscaler that adds detail. **Creativity** (0 to 8, default 4) sets how freely it invents detail; low values keep fine detail and text. The model works at ×1, ×2 and ×4 only, so other sizes run at the next larger factor and Lanczos scales to the exact size. It needs an NVIDIA GPU with bfloat16 support (RTX 30 series or newer) and is not available on macOS.
 
 - **Scale by** takes a factor from 1 to 4. **Scale to** takes a width and height.
 - With the aspect ratio lock open, the image is cropped from the center to the new aspect ratio.
 - The result stays within 8192 px per side and 24 MP.
 - Upscale models such as `4x-UltraSharpV2.safetensors` belong in `upscale_models`, `ESRGAN` or `RealESRGAN` in a model root folder. UltraSharp is preselected when found. You can add folders in Settings under `upscale_models`. DAT models like UltraSharpV2 are much slower than ESRGAN models.
+- Kandinsky ImageSR models are Diffusers folders. Download the [BF16 bundle](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) (about 8 GB, needs about 10 GB VRAM at ×4) or the [GGUF Q8_0 release](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-GGUF) (about 4 GB, about 6 GB VRAM) as a whole folder into `diffusers` in a model root folder, for example `models/diffusers/Kandinsky-ImageSR-2.0`. A folder counts when its `model_index.json` names `KandinskyImageSRPipeline`. Pixelbench never downloads the model.
 
 For more detail than a plain upscale, use the hires fix in Create.
 

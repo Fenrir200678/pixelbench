@@ -5,6 +5,7 @@ import { profiles } from './definitions.mjs'
 import { ggufFile, ggufLoader, modelFile } from './model-files.mjs'
 import { detectionNodes, detectorFile } from '../jobs/detection.mjs'
 import { controlCatalog, inspectControlNet } from './controlnet.mjs'
+import { inspectSuperResolution, superResolutionNodes } from './super-resolution.mjs'
 
 // PyTorch on Apple Silicon (MPS) cannot convert fp8 tensors, and ComfyUI dequantizes the weights of a diffusion model
 // on the GPU in every step. fp8 text encoders run there, so only diffusion models are left out.
@@ -186,6 +187,16 @@ async function fetchInspection(backend, config) {
     (name) => typeof name === 'string' && modelFile.test(name)
   )
   for (const profile of result) if (profile.tools.includes('upscale')) profile.upscalerCatalog = upscalers
+  // Kandinsky ImageSR bundles are folders, which no ComfyUI loader lists, so the server looks for them itself.
+  const superResolution = {
+    available: superResolutionNodes.every((name) => info[name]),
+    models:
+      backend.owned && superResolutionNodes.every((name) => info[name])
+        ? await inspectSuperResolution(searchPaths(config, 'diffusers'))
+        : []
+  }
+  for (const profile of result)
+    if (profile.id === 'upscale') profile.superResolutionCatalog = superResolution.models
   const loaderFiles = (node, key) =>
     options(inspectInput(info, node, key)).filter((name) => typeof name === 'string' && modelFile.test(name))
   const controlnet = inspectControlNet(
@@ -218,6 +229,7 @@ async function fetchInspection(backend, config) {
     refinementModels,
     loras,
     upscalers,
+    superResolution,
     tiledUpscale,
     seedVariance,
     colorMatch,

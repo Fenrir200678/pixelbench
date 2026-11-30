@@ -131,6 +131,8 @@ export type Status = {
   refinementModels?: string[]
   loras?: LoraFile[]
   upscalers?: string[]
+  /** Kandinsky ImageSR: whether its custom nodes load and the model bundles found under diffusers. */
+  superResolution?: { available: boolean; models: string[] }
   tiledUpscale?: boolean
   seedVariance?: boolean
   /** KJNodes ColorMatchV2 for the img2img and hires fix color correction. */

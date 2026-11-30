@@ -2,6 +2,8 @@ import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { sizeLabel } from '../../editor/geometry.js'
 import { cropped, scaledSize, upscaleFactors, type Scale } from '../../editor/upscale.js'
+import type { SuperResolution } from '../../editor/generation.js'
+import type { UpscaleEngine } from '../../hooks/useUpscaleSettings.js'
 import type { Workflow } from '../../hooks/useWorkflow.js'
 import { maxEdge } from '../../image/pixels.js'
 import type { Work } from '../../types/editor.js'
@@ -9,6 +11,7 @@ import { Button } from '../../ui/Button.js'
 import { Combobox } from '../../ui/Combobox.js'
 import { CollapsibleSection } from '../../ui/CollapsibleSection.js'
 import { NumberField } from '../../ui/NumberField.js'
+import { Tabs } from '../../ui/Tabs.js'
 import { RatioLock } from './RatioLock.js'
 
 const factorRange = [1, 4] as const
@@ -124,36 +127,60 @@ export function ScaleFields({
   )
 }
 
-// Hochskalieren: only the upscale model and the size. No diffusion model, prompt or seed.
+// Hochskalieren: an upscale model or Kandinsky ImageSR, then the size. No diffusion model, prompt or seed.
 export function UpscaleFields({ workflow, work }: { workflow: Workflow; work?: Work }) {
   const { t } = useTranslation()
-  const { upscale, upscalers } = workflow
+  const { upscale } = workflow
   const image = work?.image
   const result = image && scaledSize([image.w, image.h], upscale.scale)
-  const summary = result
+  const size = result
     ? sizeLabel(...result) + ' px'
     : upscale.scale.mode === 'by'
       ? factorLabel(upscale.scale.factor)
       : undefined
+  const summary = upscale.engine === 'kandinsky' && size ? 'Kandinsky · ' + size : size
   return (
     <CollapsibleSection id="upscale-settings" title={t('Hochskalieren')} summary={summary}>
-      <label className="stack">
-        <span>{t('Upscale-Modell')}</span>
-        <Combobox
-          id="upscaler"
-          value={upscale.upscaler}
-          options={[
-            ...upscalers.map((file) => ({ value: file })),
-            { value: 'lanczos', label: t('Lanczos (ohne Modell)') }
-          ]}
-          onChange={(upscaler) => workflow.updateUpscale({ upscaler })}
-        />
-      </label>
+      <Tabs
+        id="upscale-tabs"
+        label={t('Upscaler')}
+        value={upscale.engine}
+        tabs={[
+          { value: 'model', label: t('Upscale-Modell'), icon: 'upscale' },
+          { value: 'kandinsky', label: 'Kandinsky', icon: 'create' }
+        ]}
+        onChange={(engine: UpscaleEngine) => workflow.updateUpscale({ engine })}
+      >
+        {upscale.engine === 'kandinsky' ? (
+          <SuperResolutionFields workflow={workflow} />
+        ) : (
+          <ModelFields workflow={workflow} />
+        )}
+      </Tabs>
       <ScaleFields
         id="upscale"
         source={image && [image.w, image.h]}
         scale={upscale.scale}
         onChange={(scale) => workflow.updateUpscale({ scale })}
+      />
+    </CollapsibleSection>
+  )
+}
+
+function ModelFields({ workflow }: { workflow: Workflow }) {
+  const { t } = useTranslation()
+  const { upscale, upscalers } = workflow
+  return (
+    <>
+      <Combobox
+        id="upscaler"
+        aria-label={t('Upscale-Modell')}
+        value={upscale.upscaler}
+        options={[
+          ...upscalers.map((file) => ({ value: file })),
+          { value: 'lanczos', label: t('Lanczos (ohne Modell)') }
+        ]}
+        onChange={(upscaler) => workflow.updateUpscale({ upscaler })}
       />
       <p className="field-note">
         {upscalers.length
@@ -162,6 +189,57 @@ export function UpscaleFields({ workflow, work }: { workflow: Workflow; work?: W
               'Kein Upscale-Modell gefunden. Es gehört unter „upscale_models“ oder „ESRGAN“ in einen Modell-Stammordner.'
             )}
       </p>
-    </CollapsibleSection>
+    </>
+  )
+}
+
+// Kandinsky ImageSR 2.0: a generative upscaler that adds detail, without a prompt.
+function SuperResolutionFields({ workflow }: { workflow: Workflow }) {
+  const { t } = useTranslation()
+  const { upscale, superResolutionModels, superResolutionAvailable } = workflow
+  const settings = upscale.superResolution
+  const update = (patch: Partial<SuperResolution>) =>
+    workflow.updateUpscale({ superResolution: { ...settings, ...patch } })
+  if (!superResolutionAvailable)
+    return (
+      <p className="field-note">
+        {t(
+          'Kandinsky ImageSR ist nicht installiert. Die Installation richtet es unter Windows ein. Es braucht eine NVIDIA-GPU.'
+        )}
+      </p>
+    )
+  if (!superResolutionModels.length)
+    return (
+      <p className="field-note">
+        {t(
+          'Kein Kandinsky-ImageSR-Modell gefunden. Der Modellordner mit „model_index.json“ gehört unter „diffusers“ in einen Modell-Stammordner.'
+        )}
+      </p>
+    )
+  return (
+    <>
+      <Combobox
+        id="super-resolution-model"
+        aria-label={t('Kandinsky-Modell')}
+        value={settings.model}
+        options={superResolutionModels.map((name) => ({ value: name }))}
+        onChange={(model) => update({ model })}
+      />
+      <NumberField
+        id="super-resolution-creativity"
+        label={t('Kreativität')}
+        title={t('Wie frei das Modell Details ergänzt. Niedrige Werte erhalten feine Details und Schrift.')}
+        value={settings.creativity}
+        min={0}
+        max={8}
+        step={1}
+        row
+        slider
+        onChange={(creativity) => update({ creativity })}
+      />
+      <p className="field-note">
+        {t('Ergänzt Details. Rechnet mit ×1, ×2 oder ×4 und skaliert danach per Lanczos auf die Zielgröße.')}
+      </p>
+    </>
   )
 }

@@ -79,6 +79,16 @@
         "opencv-python-headless|opencv-python|opencv-contrib-python"
       ],
       "noDeps": ["timm"]
+    },
+    {
+      "folder": "kandinsky-imagesr",
+      "repo": "kandinskylab/kandinsky-image-sr",
+      "commit": "76164f4b170afff29448224005024269ac8676f8",
+      "subdir": "comfyui",
+      "platforms": ["win32", "linux"],
+      "purpose": "Kandinsky ImageSR upscaler",
+      "requirements": ["diffusers>=0.41.0", "accelerate>=0.31.0", "gguf>=0.19,<1", "kandinsky-image-sr @ https://codeload.github.com/kandinskylab/kandinsky-image-sr/tar.gz/76164f4b170afff29448224005024269ac8676f8"],
+      "noDeps": ["accelerate>=0.31.0", "kandinsky-image-sr @ https://codeload.github.com/kandinskylab/kandinsky-image-sr/tar.gz/76164f4b170afff29448224005024269ac8676f8"]
     }
   ],
   "local": [

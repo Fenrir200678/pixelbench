@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react'
-import type { Hires } from '../editor/generation.js'
+import type { Hires, SuperResolution } from '../editor/generation.js'
 import { initialScale, scaledSize, type Scale } from '../editor/upscale.js'
 import { readStorage, writeStorage } from '../helpers/storage.js'
 import type { Parameters, Profile, Status } from '../types/api.js'
 import type { Notice, Tool } from '../types/editor.js'
 
-type UpscaleSettings = { upscaler?: string; scale: Scale }
-type HiresSettings = UpscaleSettings & {
+// engine: an upscale model (or Lanczos) or the generative Kandinsky ImageSR. The plain upscaler only.
+export type UpscaleEngine = 'model' | 'kandinsky'
+type ScaleSettings = { upscaler?: string; scale: Scale }
+type UpscaleSettings = ScaleSettings & { engine?: UpscaleEngine; superResolution?: Partial<SuperResolution> }
+type HiresSettings = ScaleSettings & {
   on: boolean
   strength: number
   steps: number
@@ -50,6 +53,16 @@ export function useUpscaleSettings(
   const resolveUpscaler = (choice?: string) =>
     choice && (choice === 'lanczos' || upscalers.includes(choice)) ? choice : preferred
   const hiresUpscaler = resolveUpscaler(hires.upscaler)
+  // Kandinsky ImageSR needs its custom nodes and at least one model bundle.
+  const superResolutionModels = status?.superResolution?.models ?? []
+  const superResolutionReady = Boolean(status?.superResolution?.available && superResolutionModels.length)
+  const engine: UpscaleEngine = upscale.engine === 'kandinsky' ? 'kandinsky' : 'model'
+  const chosenModel = upscale.superResolution?.model
+  const creativity = upscale.superResolution?.creativity
+  const superResolution: SuperResolution = {
+    model: chosenModel && superResolutionModels.includes(chosenModel) ? chosenModel : (superResolutionModels[0] ?? ''),
+    creativity: Number.isInteger(creativity) && creativity! >= 0 && creativity! <= 8 ? creativity! : 4
+  }
   const hiresReady = status?.tiledUpscale !== false
   const colorMatchAvailable = Boolean(status?.colorMatch)
   const hiresAvailable = tool === 'create' && Boolean(profile?.img2img && profile.tools.includes('upscale'))
@@ -62,8 +75,13 @@ export function useUpscaleSettings(
       setUpscale(next.upscale)
       setHires(next.hires)
     },
-    upscale: { ...upscale, upscaler: resolveUpscaler(upscale.upscaler) },
+    upscale: { ...upscale, upscaler: resolveUpscaler(upscale.upscaler), engine, superResolution },
     upscalers,
+    superResolutionModels,
+    superResolutionAvailable: Boolean(status?.superResolution?.available),
+    // What the plain upscaler sends instead of an upscale model, and whether it can run.
+    superResolutionRequest: engine === 'kandinsky' ? superResolution : undefined,
+    upscaleRunnable: engine === 'model' || superResolutionReady,
     hires: { ...hires, upscaler: hiresUpscaler },
     hiresAvailable,
     hiresActive,

@@ -66,7 +66,12 @@ async function installNode(runtime, node, target) {
   const staging = join(work, 'node')
   await mkdir(work, { recursive: true })
   try {
-    await unpack(node.repo, node.commit, join(work, 'node.tar.gz'), staging)
+    if (node.subdir) {
+      // Some repositories keep the ComfyUI node in a subfolder next to their Python package.
+      const repo = join(work, 'repo')
+      await unpack(node.repo, node.commit, join(work, 'node.tar.gz'), repo)
+      await rename(join(repo, node.subdir), staging)
+    } else await unpack(node.repo, node.commit, join(work, 'node.tar.gz'), staging)
     // GitHub archives leave git submodules empty, so each one is fetched on its own.
     for (const sub of node.submodules ?? []) {
       await rm(join(staging, sub.path), { recursive: true, force: true })

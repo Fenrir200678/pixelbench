@@ -13,6 +13,7 @@ import { defaults } from '../server/comfy.mjs'
 import { buildGraph, inspect, profiles } from '../server/profiles.mjs'
 import { detectionBoxes, detectionGraph, detectionTerms, detectorFile } from '../server/jobs/detection.mjs'
 import { refinementGraph } from '../server/jobs/refinement.mjs'
+import { inspectSuperResolution } from '../server/profiles/super-resolution.mjs'
 
 const qwenGguf = 'QwenImage\\qwen-image-2.1-step90000-Q5_K_M.gguf'
 
@@ -424,6 +425,47 @@ test('the upscale-only profile scales with the chosen model and needs no prompt'
   assert.equal(plain.upscaleModel, undefined)
   assert.throws(() => buildGraph(profile, { ...data, upscaler: 'missing.pth' }, 'job'))
   assert.throws(() => buildGraph(profile, { ...data, size: [6400, 4000] }, 'job'))
+})
+
+test('Kandinsky ImageSR replaces the upscale model and runs at the next native factor', async () => {
+  const { definition } = profiles.find(({ definition }) => definition.id === 'upscale')
+  const dir = await mkdtemp(join(tmpdir(), 'pixelbench-sr-'))
+  try {
+    const bundle = join(dir, 'Kandinsky-ImageSR-2.0-GGUF')
+    await mkdir(bundle)
+    await writeFile(join(bundle, 'model_index.json'), JSON.stringify({ _class_name: 'KandinskyImageSRPipeline' }))
+    await writeFile(join(bundle, 'model-Q8_0.gguf'), '')
+    await mkdir(join(dir, 'other'))
+    await writeFile(join(dir, 'other', 'model_index.json'), JSON.stringify({ _class_name: 'FluxPipeline' }))
+    const catalog = await inspectSuperResolution([dir, join(dir, 'missing')])
+    assert.deepEqual(catalog, [
+      { name: 'Kandinsky-ImageSR-2.0-GGUF', path: bundle, weights: join(bundle, 'model-Q8_0.gguf') }
+    ])
+    const profile = { ...definition, upscalerCatalog: [], superResolutionCatalog: catalog, choices: {} }
+    const superResolution = { model: catalog[0].name, creativity: 2 }
+    const data = { tool: 'upscale', prompt: '', seed: 1, size: [2250, 1500], image: png(1500, 1000), superResolution }
+    const { graph, upscaler } = buildGraph(profile, data, 'job')
+    assert.equal(graph.upscaleModel, undefined)
+    assert.equal(graph.superResolutionModel.inputs.model, bundle)
+    assert.equal(graph.superResolutionModel.inputs.transformer_weights, catalog[0].weights)
+    assert.deepEqual(graph.upscale.inputs, {
+      imagesr_model: ['superResolutionModel', 0],
+      image: ['upscaleSource', 0],
+      scale: 'x2',
+      creativity: 2
+    })
+    assert.deepEqual(graph.scale.inputs.image, ['upscale', 0])
+    assert.equal(graph.scale.inputs.width, 2250)
+    assert.match(upscaler, /Kandinsky ImageSR/)
+    const factor = (size) => buildGraph(profile, { ...data, size }, 'job').graph.upscale.inputs.scale
+    assert.equal(factor([1500, 1000]), 'x1')
+    assert.equal(factor([3000, 2000]), 'x2')
+    assert.equal(factor([4500, 3000]), 'x4')
+    assert.throws(() => buildGraph(profile, { ...data, superResolution: { ...superResolution, model: 'x' } }, 'job'))
+    assert.throws(() => buildGraph(profile, { ...data, superResolution: { ...superResolution, creativity: 9 } }, 'job'))
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
 })
 
 test('background removal keeps the image size and joins the BiRefNet mask as alpha', () => {

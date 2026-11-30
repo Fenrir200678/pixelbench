@@ -17,6 +17,7 @@ ComfyUI is a separate prerequisite. Pixelbench does not include, redistribute or
 | `ComfyUI-KJNodes`            | [kijai/ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes)                   | `aa2b5ea`     | Prompt weights for Krea 2        | GPL-3.0           |
 | `comfyui-krea2edit`          | [lbouaraba/comfyui-krea2edit](https://github.com/lbouaraba/comfyui-krea2edit)       | `13ef60f`     | Krea 2 edit                      | Apache-2.0        |
 | `comfyui_controlnet_aux`     | [Fannovel16/comfyui_controlnet_aux](https://github.com/Fannovel16/comfyui_controlnet_aux) | `c2655d2`     | ControlNet preprocessors         | Apache-2.0        |
+| `kandinsky-imagesr`          | [kandinskylab/kandinsky-image-sr](https://github.com/kandinskylab/kandinsky-image-sr) | `76164f4`     | Kandinsky ImageSR upscaler (Windows and Linux only) | MIT |
 
 Full pinned commits:
 
@@ -27,6 +28,7 @@ Full pinned commits:
 - ComfyUI-KJNodes: `aa2b5ea5e7f61b51f5d26d726f23c1d74e951016`
 - comfyui-krea2edit: `13ef60f20828949becada815d3cbc371eb5ccaab`
 - comfyui_controlnet_aux: `c2655d2970d810d8a3d71deed204cdf416b66132`
+- kandinsky-image-sr: `76164f4b170afff29448224005024269ac8676f8`. Only its `comfyui` folder becomes the node; the `kandinsky_image_sr` Python package is installed from the same commit into `.runtime/python`.
 
 Notes:
 

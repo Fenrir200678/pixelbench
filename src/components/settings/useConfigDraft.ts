@@ -15,7 +15,8 @@ export const categories = [
   'upscale_models',
   'background_removal',
   'faceswap',
-  'face_restore'
+  'face_restore',
+  'diffusers'
 ]
 
 const withDefaults = (config: Config): Config => ({

@@ -42,6 +42,8 @@ export type Request = {
   loras?: LoraChoice[]
   strength?: number
   upscaler?: string
+  // Kandinsky ImageSR in place of the upscale model of the plain upscaler.
+  superResolution?: SuperResolution
   hires?: Hires
   // Seed variance strength, 0 or missing is off.
   variance?: number
@@ -63,6 +65,8 @@ export type Hires = {
   tiled: boolean
   colorMatch?: number
 }
+// Kandinsky ImageSR: a model bundle by name and how freely it invents detail, 0 to 8.
+export type SuperResolution = { model: string; creativity: number }
 // Plain Extras jobs (upscaler, background removal) have no prompt or seed worth showing or storing.
 export const seedless = (request: Request) => request.tool === 'upscale' && !request.hires
 export type Prepared = { request: Request; source?: Frame; target: Rect; crop: Rect; effectiveMask?: Uint8ClampedArray }
@@ -95,6 +99,7 @@ type Inputs = {
   loras?: LoraChoice[]
   strength?: number
   upscaler?: string
+  superResolution?: SuperResolution
   hires?: Hires
   variance?: number
   colorMatch?: number
@@ -182,6 +187,7 @@ export async function prepare(inputs: Inputs): Promise<Prepared> {
         ...requestFields(inputs),
         image,
         upscaler: inputs.upscaler,
+        superResolution: inputs.superResolution,
         references: references.length ? references : undefined,
         controlnets: inputs.controlnets
       }

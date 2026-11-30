@@ -150,4 +150,4 @@ The BiRefNet model `birefnet.safetensors` from [Comfy-Org/BiRefNet](https://hugg
 
 ## Custom nodes are installed for you
 
-The nodes mentioned above (LanPaint, ComfyUI-GGUF, Ultimate SD Upscale, KreaSeedVarianceEnhancer, ComfyUI-KJNodes, comfyui-krea2edit) are downloaded by `install.cmd` into `.runtime/custom_nodes`, with the Python packages they need in `.runtime/python`. Restart Pixelbench after changing them. See [Third-party components](third-party.md).
+The nodes mentioned above (LanPaint, ComfyUI-GGUF, Ultimate SD Upscale, KreaSeedVarianceEnhancer, ComfyUI-KJNodes, comfyui-krea2edit, Kandinsky ImageSR) are downloaded by `install.cmd` into `.runtime/custom_nodes`, with the Python packages they need in `.runtime/python`. Restart Pixelbench after changing them. See [Third-party components](third-party.md).
