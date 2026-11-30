@@ -110,5 +110,18 @@
   },
   "negative": true,
   "lora": { "model": ["checkpoint", 0], "clip": ["checkpoint", 1], "family": "sdxl" },
-  "weights": "clip"
+  "weights": "clip",
+  "controlnet": {
+    "kind": "apply",
+    "family": "sdxl",
+    "positive": ["positive", 0],
+    "negative": ["negative", 0],
+    "recommended": {
+      "name": "Xinsir Union ProMax",
+      "file": "diffusion_pytorch_model_promax.safetensors",
+      "rename": "controlnet-union-sdxl-promax.safetensors",
+      "size": "2.5 GB",
+      "url": "https://huggingface.co/xinsir/controlnet-union-sdxl-1.0/blob/main/diffusion_pytorch_model_promax.safetensors"
+    }
+  }
 }

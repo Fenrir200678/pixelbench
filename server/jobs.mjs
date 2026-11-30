@@ -8,6 +8,7 @@ import { log } from './log.mjs'
 import { trackProgress } from './jobs/progress.mjs'
 import { refinementGraph } from './jobs/refinement.mjs'
 import { detectionBoxes, detectionGraph, maxMasks } from './jobs/detection.mjs'
+import { preprocessGraph } from './profiles/controlnet.mjs'
 
 export const jobs = new Map()
 export let active
@@ -127,8 +128,11 @@ async function execute(worker, config, job, data, refine) {
   const elapsed = (at) => ((performance.now() - at) / 1000).toFixed(2) + ' s'
   const started = performance.now()
   const detect = !refine && data?.tool === 'detect'
-  const kind = refine ? 'refinement' : detect ? 'detection' : 'image'
-  jobLog(job, refine ? 'Refine prompt' : 'Preparing inputs · ' + (detect ? 'Detection' : data.profile))
+  // Preprocessor preview for a ControlNet unit: the control image through one preprocessor.
+  const preprocess = !refine && data?.tool === 'preprocess'
+  const kind = refine ? 'refinement' : detect ? 'detection' : preprocess ? 'preprocess' : 'image'
+  const subject = detect ? 'Detection' : preprocess ? 'Preprocessor' : data?.profile
+  jobLog(job, refine ? 'Refine prompt' : 'Preparing inputs · ' + subject)
   try {
     if (worker.cacheSession && worker.cacheSession !== job.session) worker.cacheClosed = true
     await resetClosedCache(worker)
@@ -151,6 +155,14 @@ async function execute(worker, config, job, data, refine) {
         prepared = detectionGraph(data, job.id, worker.inspected.detectors)
         job.terms = prepared.terms
         label = prepared.label
+      } else if (preprocess) {
+        const control = worker.inspected.controlnet
+        prepared = preprocessGraph(
+          data,
+          job.id,
+          control.preprocessors.map(({ id }) => id)
+        )
+        label = prepared.label
       } else {
         const profile = available.find((p) => p.id === data.profile)
         if (!profile?.ready)
@@ -167,6 +179,7 @@ async function execute(worker, config, job, data, refine) {
       job.models = prepared.models
       job.parameters = prepared.parameters
       job.loras = prepared.loras
+      job.controlnets = prepared.controlnets
       job.strength = prepared.strength
       job.upscaler = prepared.upscaler
       job.hires = prepared.hires
@@ -222,6 +235,8 @@ async function execute(worker, config, job, data, refine) {
           (job.hires.steps ? ' · ' + job.hires.steps + ' steps' : '') +
           (job.hires.tiled ? ' · ' + job.hires.tiles + ' tiles' : '')
       )
+    if (job.controlnets?.length)
+      jobLog(job, 'ControlNet · ' + job.controlnets.map(({ model, weight }) => model + ' ' + weight).join(' · '))
     if (job.loras?.length)
       jobLog(job, 'LoRAs · ' + job.loras.map(({ name, strength }) => name + ' ' + strength).join(' · '))
     try {

@@ -6,6 +6,7 @@ import { bounds, cropForMask, cutMask, featherInward, fitSize, growMask } from '
 import { bestPerClass, boxMask } from '../image/yolo.js'
 import type { LoraChoice, Parameters, Profile } from '../types/api.js'
 import type { Frame, Rect } from '../types/image.js'
+import { croppedControl, type ControlInput } from './controlnet.js'
 import { collect, type Prepared, type Variant } from './generation.js'
 import { detectYolo } from './yolo.js'
 
@@ -92,6 +93,8 @@ export type DetailBase = {
   loras?: LoraChoice[]
   // Enlarges small crops on the server before sampling. Missing: the browser scales them.
   upscaler?: string
+  // ControlNet units. Each crop gets the same crop of the control image, or of the image itself.
+  controls?: ControlInput[]
 }
 // Below this enlargement the upscale model adds little over plain scaling.
 const minModelUpscale = 1.25
@@ -141,9 +144,23 @@ async function prepareDetail(
       strength: settings.strength,
       upscaler: enlarge,
       image: await asBase64(image),
-      mask: await asBase64(resized(maskSurface(mask, crop.w, crop.h), w, h))
+      mask: await asBase64(resized(maskSurface(mask, crop.w, crop.h), w, h)),
+      controlnets: await detailControls(source, crop, size, base.controls)
     }
   }
+}
+
+// The detail pass renders once, so every unit guides it whatever its hires option.
+async function detailControls(source: Frame, crop: Rect, size: [number, number], controls?: ControlInput[]) {
+  if (!controls?.length) return undefined
+  const own = () => flattened(cropSource(source, crop), size[0], size[1])
+  return Promise.all(
+    controls.map(async (control) => ({
+      ...control.settings,
+      hires: 'both' as const,
+      image: await asBase64(croppedControl(control, source, crop, size) ?? own())
+    }))
+  )
 }
 
 // What the detailer looks for, for titles and messages: the YOLO classes or the SAM3 terms.

@@ -64,6 +64,45 @@ export type Profile = {
   img2img?: { denoise?: [string, string]; sigmas?: [string, string] }
   // Conditioning input that the optional seed variance node wraps.
   variance?: [string, string]
+  // ControlNet: apply on the conditioning (SDXL) or a model patch (Z-Image, Qwen-Image). The family picks the models.
+  controlnet?: {
+    kind: 'apply' | 'patch'
+    family?: string
+    // The model suggested while none is installed. rename: a clearer name for a generic file name.
+    recommended?: { name: string; file: string; size: string; url: string; rename?: string }
+  }
+  // Loader files of that kind and the usable preprocessors.
+  controlnetCatalog?: { files: string[]; preprocessors: string[] }
+}
+/** A preprocessor threshold: the node input it sets and its range. */
+export type ControlSlider = { input: string; label: string; min: number; max: number; step: number; default: number }
+export type ControlPreprocessor = {
+  id: string
+  label: string
+  // Control types it belongs to, empty for every type (no preprocessor).
+  types: string[]
+  node?: string
+  resolution?: boolean
+  // Offered only while the preprocessor of this id is missing, such as core Canny for the aux one.
+  fallback?: string
+  a?: ControlSlider
+  b?: ControlSlider
+  // Forge's module names, for settings read from image metadata.
+  forge: string[]
+  // Its weights download from Hugging Face the first time it runs.
+  download?: boolean
+}
+export type ControlType = { id: string; label: string; keywords: string; union: string; preprocessor: string }
+export type ControlFile = { file: string; family?: string; union: boolean }
+export type ControlNetStatus = {
+  // comfyui_controlnet_aux is installed. Without it only core preprocessors exist.
+  aux: boolean
+  apply: boolean
+  patch: boolean
+  types: ControlType[]
+  preprocessors: ControlPreprocessor[]
+  models: ControlFile[]
+  patches: ControlFile[]
 }
 /** A YOLO detection model and its class names, empty when unknown. */
 export type YoloModel = { name: string; labels: string[] }
@@ -84,6 +123,7 @@ export type Status = {
   detectors?: string[]
   /** YOLO models for the detailer in .runtime/models/yolo, run in the browser. */
   yolo?: YoloModel[]
+  controlnet?: ControlNetStatus
   memory?: Config['memory']
   device?: string
   version?: string

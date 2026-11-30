@@ -1,4 +1,5 @@
 import { readFile, readdir } from 'node:fs/promises'
+import { validControlPoint } from './controlnet.mjs'
 
 const jsonFile = async (url) => JSON.parse(await readFile(url, 'utf8'))
 const profileRoot = new URL('../../profiles/', import.meta.url)
@@ -34,6 +35,8 @@ export const profiles = await Promise.all(
         (!Array.isArray(variance) || !graph[variance[0]] || !Array.isArray(graph[variance[0]].inputs[variance[1]]))
       )
         throw new Error('Invalid variation point in profile: ' + definition.id)
+      if (definition.controlnet && !validControlPoint(definition.controlnet, graph))
+        throw new Error('Invalid ControlNet insertion point in profile: ' + definition.id)
       const { weights, weightsModel } = definition
       if (
         (weights !== undefined && weights !== 'clip' && weights !== 'krea2') ||

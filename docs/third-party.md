@@ -16,6 +16,7 @@ ComfyUI is a separate prerequisite. Pixelbench does not include, redistribute or
 | `KreaSeedVarianceEnhancer`   | [harukimix/KreaSeedVarianceEnhancer](https://github.com/harukimix/KreaSeedVarianceEnhancer) | `1515d23`     | Seed variance for Krea 2 Turbo   | MIT-0 (MIT No Attribution) |
 | `ComfyUI-KJNodes`            | [kijai/ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes)                   | `aa2b5ea`     | Prompt weights for Krea 2        | GPL-3.0           |
 | `comfyui-krea2edit`          | [lbouaraba/comfyui-krea2edit](https://github.com/lbouaraba/comfyui-krea2edit)       | `13ef60f`     | Krea 2 edit                      | Apache-2.0        |
+| `comfyui_controlnet_aux`     | [Fannovel16/comfyui_controlnet_aux](https://github.com/Fannovel16/comfyui_controlnet_aux) | `c2655d2`     | ControlNet preprocessors         | Apache-2.0        |
 
 Full pinned commits:
 
@@ -25,11 +26,13 @@ Full pinned commits:
 - KreaSeedVarianceEnhancer: `1515d23a5b399a44ccd97482e1105a43937268ae`
 - ComfyUI-KJNodes: `aa2b5ea5e7f61b51f5d26d726f23c1d74e951016`
 - comfyui-krea2edit: `13ef60f20828949becada815d3cbc371eb5ccaab`
+- comfyui_controlnet_aux: `c2655d2970d810d8a3d71deed204cdf416b66132`
 
 Notes:
 
 - The nodes run inside the private ComfyUI process that Pixelbench starts, not inside Pixelbench itself.
-- Some nodes need extra Python packages (`gguf`, `sentencepiece`, `pillow`, `color-matcher`, `matplotlib`, `mss`, and an OpenCV package). The installer adds only the missing ones into `.runtime/python` with `pip --target`. Your ComfyUI environment is not changed.
+- comfyui_controlnet_aux downloads the weights of a preprocessor from Hugging Face the first time it runs, into `.runtime/models/controlnet_aux`. These downloads are the only ones the private ComfyUI process makes; everything else stays offline.
+- Some nodes need extra Python packages (`gguf`, `sentencepiece`, `pillow`, `color-matcher`, `matplotlib`, `mss`, and an OpenCV package; for the preprocessors `scikit-image`, `scikit-learn`, `einops`, `omegaconf`, `addict`, `yacs` and a few smaller ones). The installer adds only the missing ones into `.runtime/python` with `pip --target`. Your ComfyUI environment is not changed.
 
 ## Face swap
 

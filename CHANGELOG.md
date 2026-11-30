@@ -2,6 +2,12 @@
 
 All notable changes to Pixelbench. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **ControlNet**: its own section in Create, Edit, Inpaint and Outpaint, modeled on Forge's ControlNet with three units. Each unit takes the editor image (lined up with the generation area) or an image of its own, a control type, a preprocessor with its thresholds, Pixel Perfect or a fixed resolution, a model, a weight and a timestep range. The preview runs only the preprocessor and can be used as the control image. Units also guide the hires fix (both passes, render only or hires only) and every detailer crop, and they are written to the image metadata in Forge's format and read back by _Send to_. SDXL uses ControlNet models from `controlnet` (union models get their control type), Z-Image and Qwen-Image 2.1 the Fun ControlNet Union patches from `model_patches`. The preprocessors come from comfyui_controlnet_aux, which the installer adds; their weights download from Hugging Face the first time each one runs.
+
 ## [0.7.0-beta.1]
 
 ### Added

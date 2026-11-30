@@ -45,6 +45,18 @@ Under the prompt, **Image references** shows the current starting image as `<ima
 
 Type `<` in the prompt to open an image picker. Arrow keys choose, Enter inserts the tag at the cursor and Escape closes the list. Removing a reference leaves the prompt as it is, so the following images move up one number and a replacement you add keeps the tags. Check the tags after removing or reordering references.
 
+## ControlNet
+
+The **ControlNet** section appears for profiles that support it: SDXL (Create and Inpaint/Outpaint), Z-Image and Z-Image Turbo, and Qwen-Image 2.1 and its Turbo (Create and Edit). It works like ControlNet in Forge, with three units on tabs. A dot on a tab marks a unit that is on.
+
+- **Control image**: _Editor image_ uses the open image, cut to the same area as the generation (the img2img template in Create, the frame in Edit and Inpaint, the extended canvas in Outpaint). _Own image_ takes a file, a dropped image or the shown image, fitted with _Crop_, _Stretch_ or _Fit_ as Forge's resize modes.
+- **Control type** filters the preprocessors and preselects a preprocessor and a matching model. **Preview** runs only the preprocessor and shows its map; _Use the preview as the control image_ sends that map without preprocessing it again.
+- **Weight**, **Start** and **End** set how strongly and in which part of the sampling the unit guides the image. With the hires fix on, **Applies to** chooses the render, the hires pass or both. The detailer uses every unit on the same crop as the object it re-renders.
+
+Models: SDXL ControlNets (also union models such as xinsir's ProMax, which get the control type set) belong in `controlnet`. Z-Image and Qwen-Image 2.1 use the Fun ControlNet Union patches from Alibaba PAI in `model_patches`. The model list groups files that match the profile's family by their names first.
+
+Preprocessors come from [comfyui_controlnet_aux](https://github.com/Fannovel16/comfyui_controlnet_aux), which the installer adds. Each preprocessor downloads its weights from Hugging Face the first time it runs, into `.runtime/models/controlnet_aux`; these are the only downloads the private ComfyUI makes. Without the node pack, only Canny, Invert and Blur from ComfyUI itself are available.
+
 ## Qwen auto render resolution
 
 With **Qwen-Image 2.1** and **Qwen-Image 2.1 Turbo**, **Size → Render resolution → Auto** limits large inputs to about 2.36 megapixels. A 1920 x 1080 px template is rendered at 1920 x 1088 px on the 32 px grid. For another render resolution turn **Auto** off. Manually you can set up to 2048 px per side.

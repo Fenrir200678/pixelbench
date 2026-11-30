@@ -25,6 +25,7 @@ import { useVariants } from './hooks/useVariants.js'
 import { useWorkflow } from './hooks/useWorkflow.js'
 import { useDetailer } from './hooks/useDetailer.js'
 import { useFaceSwap } from './hooks/useFaceSwap.js'
+import { useControlNet } from './hooks/useControlNet.js'
 import { useInspection } from './hooks/useInspection.js'
 import { useSendSettings, type SendTarget } from './hooks/useSendSettings.js'
 import type { Viewport } from './image/viewport.js'
@@ -73,7 +74,8 @@ export function EditorApp() {
   const workflow = useWorkflow(tool, status, work, maskBox, notice)
   const detailer = useDetailer(tool, status, workflow.profile, notice)
   const faceSwap = useFaceSwap(tool, status, notice)
-  const sendSettings = useSendSettings(tool, chooseTool, workflow, status, notice)
+  const controlnet = useControlNet(tool, status, workflow.profile, Boolean(work), notice)
+  const sendSettings = useSendSettings(tool, chooseTool, workflow, status, controlnet, notice)
   const create = tool === 'create'
   const tools = useCanvasTools({
     tool,
@@ -98,6 +100,7 @@ export function EditorApp() {
     workflow,
     detailer,
     faceSwap,
+    controlnet,
     variants,
     maskData,
     references: references.items,
@@ -121,6 +124,8 @@ export function EditorApp() {
     faceSwapImage,
     hiresImage,
     background,
+    canPreviewControl,
+    previewControl,
     run
   } = editorGeneration
   const candidate = variants.selected
@@ -141,6 +146,7 @@ export function EditorApp() {
       document: document.sessionState,
       detailer: detailer.settings,
       background: background.settings,
+      controlnet: controlnet.sessionState,
       tools: tools.sessionState,
       adjustments: adjustments.sessionState,
       references: references.items,
@@ -154,6 +160,7 @@ export function EditorApp() {
       document.sessionState,
       detailer.settings,
       background.settings,
+      controlnet.sessionState,
       tools.sessionState,
       adjustments.sessionState,
       references.items,
@@ -176,6 +183,7 @@ export function EditorApp() {
         workflow.restore(next.workflow, next.tool)
         detailer.restore(next.detailer)
         background.restore(next.background)
+        controlnet.restore(next.controlnet)
         tools.restore(next.tools)
         adjustments.restore(next.document.work?.image, next.adjustments)
         references.restore(next.references)
@@ -519,6 +527,9 @@ export function EditorApp() {
               background={background}
               faceSwap={faceSwap}
               faceSwapSource={displayed}
+              controlnet={controlnet}
+              canPreviewControl={canPreviewControl}
+              onPreviewControl={previewControl}
               canFaceSwapImage={canFaceSwapImage}
               onFaceSwapImage={faceSwapImage}
             >

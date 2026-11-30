@@ -75,14 +75,15 @@ export function createSessionCodec() {
 
     // Replay requests can include full-resolution base64 inputs. Keep them out of the manifest as well.
     function request(value: Request) {
-      const { image, mask, reference, references, ...settings } = value
+      const { image, mask, reference, references, controlnets, ...settings } = value
       const media = (part: string, text: string) => asset(value, part, text.length, () => new Blob([text]))
       return {
         ...settings,
         image: image && media('image', image),
         mask: mask && media('mask', mask),
         reference: reference && media('reference', reference),
-        references: references?.map((text, index) => media(`reference:${index}`, text))
+        references: references?.map((text, index) => media(`reference:${index}`, text)),
+        controlnets: controlnets?.map((unit, index) => ({ ...unit, image: media(`controlnet:${index}`, unit.image) }))
       }
     }
 
@@ -101,7 +102,7 @@ export function createSessionCodec() {
       }
     }
 
-    const { document, references, variants, inspection } = workspace
+    const { document, references, variants, inspection, controlnet } = workspace
     const file = inspection?.file
     return {
       assets,
@@ -115,6 +116,13 @@ export function createSessionCodec() {
           saved: frame(document.saved)
         },
         references: references.map((item) => ({ ...item, frame: frame(item.frame) })),
+        controlnet: controlnet && {
+          settings: controlnet.settings,
+          images: controlnet.images.map(({ image, preview }) => ({
+            image: image && { ...image, frame: frame(image.frame) },
+            preview: preview && { ...preview, frame: frame(preview.frame) }
+          }))
+        },
         variants: { ...variants, items: variants.items.map(variant) },
         inspection: file && {
           info: inspection.info,
@@ -133,7 +141,7 @@ export function createSessionCodec() {
   type FrameData = Omit<Frame, 'pixels'> & { generation: ReturnType<typeof generationOf> }
 
   async function decode(data: Encoded, read: (id: string, size?: number) => Promise<ArrayBuffer>): Promise<Workspace> {
-    const { frames, document, references, variants, inspection, ...settings } = data
+    const { frames, document, references, variants, inspection, controlnet, ...settings } = data
     const loaded = new Map<string, Frame>()
 
     async function pixels(id: string, size?: number) {
@@ -203,7 +211,7 @@ export function createSessionCodec() {
     async function variant(value: SavedVariant): Promise<Variant> {
       const { frame: frameId, before, mask, prepared } = value
       const image = await requiredFrame(frameId)
-      const { image: input, mask: inputMask, reference, references, ...options } = prepared.request
+      const { image: input, mask: inputMask, reference, references, controlnets, ...options } = prepared.request
       const request: Request = options
       async function media(id: string, part: string) {
         const text = new TextDecoder().decode(await read(id))
@@ -216,6 +224,11 @@ export function createSessionCodec() {
       if (references) {
         request.references = []
         for (const [index, id] of references.entries()) request.references.push(await media(id, `reference:${index}`))
+      }
+      if (controlnets) {
+        request.controlnets = []
+        for (const [index, unit] of controlnets.entries())
+          request.controlnets.push({ ...unit, image: await media(unit.image, `controlnet:${index}`) })
       }
       return {
         ...value,
@@ -241,6 +254,16 @@ export function createSessionCodec() {
     for (const item of variants.items) items.push(await variant(item))
     const restoredReferences: Workspace['references'] = []
     for (const item of references) restoredReferences.push({ ...item, frame: await requiredFrame(item.frame) })
+    let restoredControlNet: Workspace['controlnet']
+    if (controlnet) {
+      const images = []
+      for (const { image, preview } of controlnet.images)
+        images.push({
+          image: image && { ...image, frame: await requiredFrame(image.frame) },
+          preview: preview && { ...preview, frame: await requiredFrame(preview.frame) }
+        })
+      restoredControlNet = { settings: controlnet.settings, images }
+    }
     let inspected: Workspace['inspection']
     if (inspection) {
       const { id, name, type, lastModified, info } = inspection
@@ -254,6 +277,7 @@ export function createSessionCodec() {
       document: restoredDocument,
       variants: { ...variants, items },
       references: restoredReferences,
+      controlnet: restoredControlNet,
       inspection: inspected
     }
   }

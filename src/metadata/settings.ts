@@ -1,4 +1,20 @@
+import type { HiresOption, ResizeMode } from '../editor/controlnet.js'
 import type { GenerationInfo } from './types.js'
+
+/** A ControlNet unit from generation data, as Forge and Pixelbench write it. The control image is never stored. */
+export type ControlNetInfo = {
+  module: string
+  model: string
+  weight?: number
+  resize?: ResizeMode
+  resolution?: number
+  a?: number
+  b?: number
+  start?: number
+  end?: number
+  pixelPerfect?: boolean
+  hires?: HiresOption
+}
 
 // The values Pixelbench can take over from generation data. The model is left out on purpose.
 export type GenerationSettings = {
@@ -9,6 +25,7 @@ export type GenerationSettings = {
   // Profile parameters by their Pixelbench key: steps, cfg, guidance, sampler, scheduler.
   parameters: Record<string, number | string>
   loras: { name: string; strength: number }[]
+  controlnets: ControlNetInfo[]
 }
 
 // A1111 and Forge sampler names, longest first, so "DPM++ 2M SDE" wins over "DPM++ 2M".
@@ -52,6 +69,44 @@ export function forgeSampler(name: string): { sampler?: string; scheduler?: stri
   if (!match) return {}
   const suffix = name.slice(match[0].length).trim().toLowerCase()
   return { sampler: match[1], scheduler: suffix ? schedulers[suffix] || undefined : undefined }
+}
+
+const resizeModes: Record<string, ResizeMode> = {
+  'Crop and Resize': 'crop',
+  'Just Resize': 'resize',
+  'Resize and Fill': 'fill',
+  'Inner Fit (Scale to Fit)': 'crop',
+  'Outer Fit (Shrink to Fit)': 'fill'
+}
+const hiresOptions: Record<string, HiresOption> = { Both: 'both', 'Low res only': 'low', 'High res only': 'high' }
+
+// "Module: canny, Model: diffusers_xl_canny [a1b2c3d4], Weight: 1, …", the format of Forge's infotext.py.
+export function parseControlNet(text: string): ControlNetInfo | undefined {
+  const values = new Map<string, string>()
+  for (const part of text.split(',')) {
+    const at = part.indexOf(':')
+    if (at > 0) values.set(part.slice(0, at).trim().toLowerCase(), part.slice(at + 1).trim())
+  }
+  const module = values.get('module')
+  const model = values.get('model')?.replace(/\s*\[[0-9a-f]+\]$/i, '')
+  if (!module || !model || model === 'None') return undefined
+  const value = (key: string) => {
+    const result = number(values.get(key))
+    return result === undefined || result === -1 ? undefined : result
+  }
+  return {
+    module,
+    model,
+    weight: value('weight'),
+    resize: resizeModes[values.get('resize mode') ?? ''],
+    resolution: value('processor res'),
+    a: value('threshold a'),
+    b: value('threshold b'),
+    start: value('guidance start'),
+    end: value('guidance end'),
+    pixelPerfect: values.has('pixel perfect') ? values.get('pixel perfect') === 'True' : undefined,
+    hires: hiresOptions[values.get('hr option') ?? '']
+  }
 }
 
 const loraTag = /<lora:([^:>]+):([-+]?\d*\.?\d+)(?::[^>]*)?>/gi
@@ -101,6 +156,9 @@ export function settingsOf(info: GenerationInfo): GenerationSettings {
     seed: number(field('Seed')),
     size: size ? [Number(size[1]), Number(size[2])] : undefined,
     parameters,
-    loras
+    loras,
+    controlnets: info.fields
+      .filter(({ key }) => /^ControlNet \d+$/.test(key))
+      .flatMap(({ value }) => parseControlNet(value) ?? [])
   }
 }

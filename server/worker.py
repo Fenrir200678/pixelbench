@@ -93,7 +93,42 @@ def init(server, *args, **kwargs):
 
 main.server.PromptServer.__init__ = init
 threading.Thread(target=die_with_bridge, daemon=True).start()
+
+
+def allow_annotator_downloads():
+    """comfyui_controlnet_aux fetches preprocessor weights from Hugging Face on first use.
+
+    The worker runs with HF_HUB_OFFLINE, so only these downloads are let through. Everything else stays offline.
+    """
+    import importlib
+
+    try:
+        from huggingface_hub import constants
+
+        # The node pack puts its src folder on sys.path when it loads. Without the pack there is nothing to do.
+        util = importlib.import_module("custom_controlnet_aux.util")
+    except ModuleNotFoundError:
+        return
+    except Exception as error:  # A broken node pack must not stop the worker.
+        print("Pixelbench: preprocessor downloads unavailable ·", error, flush=True)
+        return
+    download = util.hf_hub_download
+    guard = threading.Lock()
+
+    def online(*args, **kwargs):
+        with guard:
+            constants.HF_HUB_OFFLINE = False
+            try:
+                print("Pixelbench: downloading preprocessor weights ·", kwargs.get("filename"), flush=True)
+                return download(*args, **kwargs)
+            finally:
+                constants.HF_HUB_OFFLINE = True
+
+    util.hf_hub_download = online
+
+
 loop, server, start = main.start_comfyui()
+allow_annotator_downloads()
 loop.run_until_complete(start())
 
 

@@ -1,5 +1,6 @@
 import type { PixelbenchRecord } from '../metadata/pixelbench.js'
 import type { Frame } from '../types/image.js'
+import { withoutImage } from './controlnet.js'
 import { seedless, type Request } from './generation.js'
 
 // The render inputs behind each result frame, so the export can store them. A frame that is applied as the open
@@ -21,7 +22,9 @@ export function rememberGeneration(frame: Frame, request: Request) {
     strength: request.strength,
     colorMatch: request.colorMatch,
     hires: request.hires,
-    variance: request.variance || undefined
+    variance: request.variance || undefined,
+    // The units without their control images.
+    controlnets: request.controlnets?.map(withoutImage)
   })
 }
 

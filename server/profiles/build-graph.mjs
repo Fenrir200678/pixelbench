@@ -14,6 +14,7 @@ import {
   validSize
 } from './image-to-image.mjs'
 import { ggufFile, ggufLoader } from './model-files.mjs'
+import { controlUnits, useControlNets } from './controlnet.mjs'
 import { hasWeights, stripWeights } from '../../src/editor/promptWeights.ts'
 
 // Inserts a LoRA loader chain after the profile's model output and rewires every consumer.
@@ -279,6 +280,9 @@ export function buildGraph(profile, data, jobId) {
       profile.lora,
       loras.map(({ name, strength }) => ({ name, strength }))
     )
+  // Hires jobs are the high res pass of Forge's hires option. The control image is enlarged to the hires size.
+  const controls = controlUnits(data, profile, { pass: hires ? 'high' : 'low', generation: !upscale || Boolean(hires) })
+  files.push(...useControlNets(graph, profile, controls, { jobId, size, seed: data.seed, scale: Boolean(hires) }))
   if (krea2Weights) useKrea2Weights(graph, profile.bindings.prompt, profile.weightsModel, prompt)
   // The variance noise follows the render seed, so a locked seed reproduces the same image.
   const variance = data.tool === 'create' ? (data.variance ?? 0) : 0
@@ -300,6 +304,7 @@ export function buildGraph(profile, data, jobId) {
     parameters,
     models,
     loras,
+    controlnets: controls.map(({ model, weight }) => ({ model, weight })),
     strength: template ? data.strength : undefined,
     colorMatch: colorMatch || hires?.colorMatch || undefined,
     upscaler: upscaler ?? hires?.upscaler ?? templateUpscaler,

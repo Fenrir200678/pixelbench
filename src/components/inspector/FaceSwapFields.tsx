@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { modelKey } from '../../editor/models.js'
 import { noRestore, type FaceSwap, type Gender } from '../../hooks/useFaceSwap.js'
@@ -9,39 +9,17 @@ import { Combobox } from '../../ui/Combobox.js'
 import { NumberField } from '../../ui/NumberField.js'
 import { Tabs } from '../../ui/Tabs.js'
 import { Thumbnail } from '../../ui/Thumbnail.js'
+import { useImageDrop } from './useImageDrop.js'
 
-const acceptedImages = 'image/png,image/jpeg,image/webp'
 type FaceSwapTab = 'basic' | 'restore' | 'advanced'
 
 // The face to use: a drop zone with the chosen image, a file picker and the shown image as a shortcut.
 function FaceSlot({ faceSwap, current }: { faceSwap: FaceSwap; current?: Frame }) {
   const { t } = useTranslation()
-  const input = useRef<HTMLInputElement>(null)
-  const [dragging, setDragging] = useState(false)
+  const drop = useImageDrop((file) => void faceSwap.load(file))
   const { face } = faceSwap
   return (
-    <div
-      className="faceswap-face"
-      data-empty={!face}
-      data-dragging={dragging}
-      onDragOver={(event) => {
-        if (!event.dataTransfer.types.includes('Files')) return
-        event.preventDefault()
-        event.stopPropagation()
-        event.dataTransfer.dropEffect = 'copy'
-        setDragging(true)
-      }}
-      onDragLeave={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false)
-      }}
-      onDrop={(event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        setDragging(false)
-        const file = event.dataTransfer.files[0]
-        if (file) void faceSwap.load(file)
-      }}
-    >
+    <div className="faceswap-face" data-empty={!face} {...drop.dropProps}>
       <div className="faceswap-face-image">{face && <Thumbnail frame={face.frame} />}</div>
       <div className="faceswap-face-body">
         <span className="faceswap-face-name">{face ? face.name : t('Kein Gesichtsbild')}</span>
@@ -49,7 +27,7 @@ function FaceSlot({ faceSwap, current }: { faceSwap: FaceSwap; current?: Frame }
           {face ? t('Dieses Gesicht wird eingesetzt.') : t('Bild mit dem Gesicht hierher ziehen')}
         </span>
         <div className="faceswap-face-actions">
-          <Button id="faceswap-pick" className="quiet compact" icon="open" onClick={() => input.current?.click()}>
+          <Button id="faceswap-pick" className="quiet compact" icon="open" onClick={drop.pick}>
             {' '}
             {t('Bild wählen')}
           </Button>
@@ -74,17 +52,7 @@ function FaceSlot({ faceSwap, current }: { faceSwap: FaceSwap; current?: Frame }
           onClick={faceSwap.clearFace}
         />
       )}
-      <input
-        ref={input}
-        type="file"
-        accept={acceptedImages}
-        hidden
-        onChange={(event) => {
-          const file = event.currentTarget.files?.[0]
-          event.currentTarget.value = ''
-          if (file) void faceSwap.load(file)
-        }}
-      />
+      {drop.fileInput}
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import type { ControlSettings } from '../editor/controlnet.js'
 import type { GenerationInfo, MetadataField } from './types.js'
 
 // What Pixelbench stores about a render. Never the image or mask payloads of the request.
@@ -22,9 +23,38 @@ export type PixelbenchRecord = {
     colorMatch?: number
   }
   variance?: number
+  controlnets?: ControlSettings[]
 }
 
 const fileName = (path: string) => path.replace(/^.*[\\/]/, '')
+const stem = (path: string) => fileName(path).replace(/\.[^.]+$/, '')
+
+// Forge's names for what differs: its resize modes, hires options and module names.
+const forgeResize = { crop: 'Crop and Resize', resize: 'Just Resize', fill: 'Resize and Fill' }
+const forgeHires = { both: 'Both', low: 'Low res only', high: 'High res only' }
+const forgeModule = (id: string) => (id === 'none' ? 'None' : id === 'canny_core' ? 'canny' : id)
+
+// One ControlNet unit as Forge writes it: "Module: canny, Model: name, Weight: 1, …".
+export function controlNetText(unit: ControlSettings) {
+  const fields: [string, unknown][] = [
+    ['Module', forgeModule(unit.preprocessor)],
+    ['Model', stem(unit.model)],
+    ['Weight', unit.weight],
+    ['Resize Mode', unit.resize && forgeResize[unit.resize]],
+    ['Processor Res', unit.resolution],
+    ['Threshold A', unit.a],
+    ['Threshold B', unit.b],
+    ['Guidance Start', unit.start],
+    ['Guidance End', unit.end],
+    ['Pixel Perfect', unit.pixelPerfect ? 'True' : 'False'],
+    ['Control Mode', 'Balanced'],
+    ['Hr Option', forgeHires[unit.hires]]
+  ]
+  return fields
+    .filter(([, value]) => value !== undefined)
+    .map(([key, value]) => key + ': ' + value)
+    .join(', ')
+}
 
 // Settings in the order and with the names Forge uses, so both writers and readers agree.
 function recordFields(record: PixelbenchRecord): MetadataField[] {
@@ -42,6 +72,10 @@ function recordFields(record: PixelbenchRecord): MetadataField[] {
     ['Hires upscaler', record.hires && fileName(record.hires.upscaler)],
     ['Hires size', record.hires?.size.join('x')],
     ['Hires strength', record.hires?.strength],
+    ...(record.controlnets ?? []).map((unit, index): [string, unknown] => [
+      'ControlNet ' + index,
+      controlNetText(unit)
+    ]),
     ['Profile', record.profile]
   ]
   return fields

@@ -1,6 +1,7 @@
 import type { DetailerSettings } from '../detailer.js'
 import type { SessionAdjustments } from '../../hooks/useAdjustments.js'
 import type { BackgroundSettings } from '../../hooks/useBackgroundRemoval.js'
+import type { SessionControlNet } from '../../hooks/useControlNet.js'
 import type { SessionTools } from '../../hooks/useCanvasTools.js'
 import type { SessionDocument } from '../../hooks/useDocument.js'
 import type { Inspection } from '../../hooks/useInspection.js'
@@ -16,6 +17,8 @@ export type Workspace = {
   workflow: SessionWorkflow
   detailer: DetailerSettings
   background: BackgroundSettings
+  // Missing in sessions from before ControlNet.
+  controlnet?: SessionControlNet
   document: SessionDocument
   tools: SessionTools
   adjustments?: SessionAdjustments

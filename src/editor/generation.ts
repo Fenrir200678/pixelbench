@@ -22,6 +22,7 @@ import {
   replaceRegion
 } from '../image/pixels.js'
 import type { LoraChoice, ModelChoices, Parameters, Profile } from '../types/api.js'
+import { controlCanvas, type ControlInput, type ControlRequest } from './controlnet.js'
 import type { Tool } from '../types/editor.js'
 import type { Detection, Frame, Rect } from '../types/image.js'
 
@@ -48,6 +49,8 @@ export type Request = {
   colorMatch?: number
   // Outpaint: the original image as color reference, since the request image has gray filler.
   colorReference?: string
+  // ControlNet units with their control images at the generation size. A hires job gets the render's units.
+  controlnets?: ControlRequest[]
 }
 // Hires fix: enlarge to size with the upscale model, then re-render. Steps 0 keeps the render steps.
 // tiled: Ultimate SD Upscale instead of one image to image pass at the target size.
@@ -96,6 +99,10 @@ type Inputs = {
   variance?: number
   colorMatch?: number
   references?: Frame[]
+  // ControlNet units to line up with this job's input.
+  controls?: ControlInput[]
+  // Units that are already prepared, such as a render's units for its hires fix.
+  controlnets?: ControlRequest[]
 }
 
 // The largest centered area of the template with the output aspect ratio.
@@ -140,10 +147,26 @@ export function referenceImage(frame: Frame) {
   return asBase64(resized(surface(frame), snap(frame.w), snap(frame.h)))
 }
 
+// ControlNet images: a unit's own image lined up with the input, otherwise the request image itself.
+async function controlRequests(inputs: Inputs, image?: Promise<string>) {
+  const controls = inputs.controls ?? []
+  if (!controls.length) return undefined
+  const { tool, source, crop, target, size } = inputs
+  return Promise.all(
+    controls.map(async (control) => {
+      const own = controlCanvas(control, { tool, source, crop, target, size })
+      const payload = own ? asBase64(own) : image
+      if (!payload) throw new Error('Eine ControlNet-Unit hat kein Steuerbild.')
+      return { ...control.settings, image: await payload }
+    })
+  )
+}
+
 export async function prepare(inputs: Inputs): Promise<Prepared> {
   const { crop, target, size, brushMask, drawing, profile, tool } = inputs
   // Text to image has no source pixels. The result replaces the whole target.
-  if (!inputs.source) return { target, crop, request: requestFields(inputs) }
+  if (!inputs.source)
+    return { target, crop, request: { ...requestFields(inputs), controlnets: await controlRequests(inputs) } }
   const source = inputs.source
   const [w, h] = size
   if (tool === 'upscale') {
@@ -159,22 +182,24 @@ export async function prepare(inputs: Inputs): Promise<Prepared> {
         ...requestFields(inputs),
         image,
         upscaler: inputs.upscaler,
-        references: references.length ? references : undefined
+        references: references.length ? references : undefined,
+        controlnets: inputs.controlnets
       }
     }
   }
   if (tool === 'create') {
     // Image to image: the whole template, cropped to the output ratio from the center and scaled to the output size.
-    const image = await asBase64(flattened(cropSource(source, templateArea(source, w, h)), w, h))
+    const image = asBase64(flattened(cropSource(source, templateArea(source, w, h)), w, h))
     return {
       source,
       target,
       crop,
       request: {
         ...requestFields(inputs),
-        image,
+        image: await image,
         strength: inputs.strength,
-        colorMatch: inputs.colorMatch || undefined
+        colorMatch: inputs.colorMatch || undefined,
+        controlnets: await controlRequests(inputs, image)
       }
     }
   }
@@ -227,7 +252,8 @@ export async function prepare(inputs: Inputs): Promise<Prepared> {
       mask: await mask,
       references,
       colorMatch,
-      colorReference: await colorReference
+      colorReference: await colorReference,
+      controlnets: await controlRequests(inputs, image)
     }
   }
 }

@@ -4,6 +4,7 @@ import { request, searchPaths } from '../comfy.mjs'
 import { profiles } from './definitions.mjs'
 import { ggufFile, ggufLoader, modelFile } from './model-files.mjs'
 import { detectionNodes, detectorFile } from '../jobs/detection.mjs'
+import { controlCatalog, inspectControlNet } from './controlnet.mjs'
 
 // PyTorch on Apple Silicon (MPS) cannot convert fp8 tensors, and ComfyUI dequantizes the weights of a diffusion model
 // on the GPU in every step. fp8 text encoders run there, so only diffusion models are left out.
@@ -185,6 +186,15 @@ async function fetchInspection(backend, config) {
     (name) => typeof name === 'string' && modelFile.test(name)
   )
   for (const profile of result) if (profile.tools.includes('upscale')) profile.upscalerCatalog = upscalers
+  const loaderFiles = (node, key) =>
+    options(inspectInput(info, node, key)).filter((name) => typeof name === 'string' && modelFile.test(name))
+  const controlnet = inspectControlNet(
+    info,
+    loaderFiles('ControlNetLoader', 'control_net_name'),
+    loaderFiles('ModelPatchLoader', 'name')
+  )
+  for (const profile of result)
+    if (profile.controlnet) profile.controlnetCatalog = controlCatalog(profile, controlnet)
   // Hires fix renders in tiles through the Ultimate SD Upscale custom nodes.
   const tiledUpscale = Boolean(
     info.UltimateSDUpscale && info.UltimateSDUpscaleGuider && info.UltimateSDUpscaleCustomSample
@@ -212,7 +222,8 @@ async function fetchInspection(backend, config) {
     seedVariance,
     colorMatch,
     promptWeights,
-    detectors
+    detectors,
+    controlnet
   }
   return result
 }

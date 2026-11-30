@@ -72,5 +72,18 @@
     "CFG": "1,0 · Vorgabe der distillierten Vorlage"
   },
   "lora": { "model": ["unet", 0], "family": "zimage" },
-  "img2img": { "denoise": ["sample", "denoise"] }
+  "img2img": { "denoise": ["sample", "denoise"] },
+  "controlnet": {
+    "kind": "patch",
+    "family": "zimage",
+    "node": "ZImageFunControlnet",
+    "model": ["shift", 0],
+    "vae": ["vae", 0],
+    "recommended": {
+      "name": "Z-Image Turbo Fun ControlNet Union 2.1",
+      "file": "Z-Image-Turbo-Fun-Controlnet-Union-2.1-2602-8steps.safetensors",
+      "size": "6.7 GB",
+      "url": "https://huggingface.co/alibaba-pai/Z-Image-Turbo-Fun-Controlnet-Union-2.1/blob/main/Z-Image-Turbo-Fun-Controlnet-Union-2.1-2602-8steps.safetensors"
+    }
+  }
 }

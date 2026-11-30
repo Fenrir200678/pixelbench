@@ -30,11 +30,36 @@ const metadata = (info: GenerationInfo | undefined) =>
       (entries) => Array.isArray(entries) && entries.every((field) => field && text(field.key) && text(field.value))
     ))
 
+// ControlNet units: settings restore with defaults for missing fields, images need their frame ids.
+const validControlNet = (value: SessionData['controlnet']) =>
+  object(value) &&
+  object(value?.settings) &&
+  Array.isArray(value?.settings.units) &&
+  value.settings.units.every(object) &&
+  Array.isArray(value.images) &&
+  value.images.every(
+    (entry) =>
+      object(entry) &&
+      (entry.image === undefined || (text(entry.image.id) && text(entry.image.name) && text(entry.image.frame))) &&
+      (entry.preview === undefined || (text(entry.preview.preprocessor) && text(entry.preview.frame)))
+  )
+
 // The versioned manifest is read before any large assets are fetched or editor state is changed.
 export function validateSession(data: SessionData) {
   if (!object(data)) throw invalidSession()
-  const { workflow, detailer, background, tools, adjustments, document, variants, frames, references, inspection } =
-    data
+  const {
+    workflow,
+    detailer,
+    background,
+    tools,
+    adjustments,
+    document,
+    variants,
+    frames,
+    references,
+    inspection,
+    controlnet
+  } = data
   if (
     !tool(data.tool) ||
     !finite(data.opacity) ||
@@ -152,6 +177,7 @@ export function validateSession(data: SessionData) {
       )
     }) ||
     !references.every((entry) => entry && text(entry.id) && text(entry.name)) ||
+    (controlnet !== undefined && !validControlNet(controlnet)) ||
     (inspection !== undefined &&
       (!text(inspection.name) ||
         !text(inspection.type) ||

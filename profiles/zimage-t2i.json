@@ -68,5 +68,18 @@
   },
   "negative": true,
   "lora": { "model": ["unet", 0], "family": "zimage" },
-  "img2img": { "denoise": ["sample", "denoise"] }
+  "img2img": { "denoise": ["sample", "denoise"] },
+  "controlnet": {
+    "kind": "patch",
+    "family": "zimage",
+    "node": "ZImageFunControlnet",
+    "model": ["shift", 0],
+    "vae": ["vae", 0],
+    "recommended": {
+      "name": "Z-Image Fun ControlNet Union 2.1",
+      "file": "Z-Image-Fun-Controlnet-Union-2.1.safetensors",
+      "size": "6.7 GB",
+      "url": "https://huggingface.co/alibaba-pai/Z-Image-Fun-Controlnet-Union-2.1/blob/main/Z-Image-Fun-Controlnet-Union-2.1.safetensors"
+    }
+  }
 }

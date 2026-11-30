@@ -5,6 +5,7 @@ import { settingsOf, type GenerationSettings } from '../metadata/settings.js'
 import type { GenerationInfo } from '../metadata/index.js'
 import type { Status } from '../types/api.js'
 import type { Notice, Tool } from '../types/editor.js'
+import type { ControlNet } from './useControlNet.js'
 import type { Workflow } from './useWorkflow.js'
 
 export type SendTarget = Extract<Tool, 'create' | 'edit' | 'inpaint'>
@@ -17,6 +18,7 @@ export function useSendSettings(
   chooseTool: (tool: Tool) => void,
   workflow: Workflow,
   status: Status | undefined,
+  controlnet: ControlNet,
   notice: Notice
 ) {
   const pending = useRef<Pending>(undefined)
@@ -32,6 +34,10 @@ export function useSendSettings(
     if (settings.seed !== undefined) workflow.updatePrefs({ seedMode: 'fixed', seed: settings.seed })
     if (tool === 'create' && size) workflow.updatePrefs({ createW: size[0], createH: size[1] })
     if (profile.lora) workflow.replaceLoras(loras)
+    // Units only where the profile supports ControlNet. Without units in the data, the units are turned off.
+    if (profile.controlnet && profile.controlnetCatalog)
+      skipped.push(...controlnet.applyGeneration(settings.controlnets))
+    else if (settings.controlnets.length) skipped.push('ControlNet')
     notice(
       skipped.length ? 'Einstellungen übernommen. Nicht übernommen: {{skipped}}' : 'Einstellungen übernommen.',
       true,

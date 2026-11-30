@@ -80,6 +80,7 @@ async function status(fresh = false) {
       seedVariance: backend.inspected.seedVariance,
       colorMatch: backend.inspected.colorMatch,
       detectors: backend.inspected.detectors,
+      controlnet: backend.inspected.controlnet,
       yolo: await yoloModels(runtime),
       memory: config.memory,
       address: backend.address,

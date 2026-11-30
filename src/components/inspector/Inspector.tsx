@@ -5,7 +5,7 @@ import { tools } from '../../editor/tools.js'
 import type { BackgroundRemoval } from '../../hooks/useBackgroundRemoval.js'
 import type { Detailer } from '../../hooks/useDetailer.js'
 import type { FaceSwap } from '../../hooks/useFaceSwap.js'
-
+import type { ControlNet } from '../../hooks/useControlNet.js'
 import type { Workflow } from '../../hooks/useWorkflow.js'
 import type { Status } from '../../types/api.js'
 import type { Notice, Tool, Work } from '../../types/editor.js'
@@ -15,6 +15,7 @@ import { Combobox } from '../../ui/Combobox.js'
 import { CollapsibleSection } from '../../ui/CollapsibleSection.js'
 import { setAllSections, useAnySectionOpen } from '../../ui/sectionState.js'
 import { BackgroundFields } from './BackgroundFields.js'
+import { ControlNetFields } from './ControlNetFields.js'
 import { DetailerFields } from './DetailerFields.js'
 import { FaceSwapFields } from './FaceSwapFields.js'
 import { MetadataFields, type MetadataView } from './MetadataFields.js'
@@ -62,6 +63,9 @@ export function Inspector({
   faceSwapSource,
   canFaceSwapImage,
   onFaceSwapImage,
+  controlnet,
+  canPreviewControl,
+  onPreviewControl,
   children
 }: {
   tool: Tool
@@ -98,6 +102,9 @@ export function Inspector({
   faceSwapSource?: Frame
   canFaceSwapImage: boolean
   onFaceSwapImage: () => void
+  controlnet: ControlNet
+  canPreviewControl: boolean
+  onPreviewControl: (index: number) => void
   children: ReactNode
 }) {
   const { t } = useTranslation()
@@ -208,6 +215,17 @@ export function Inspector({
         <SamplingFields workflow={workflow} />
         {workflow.hiresAvailable && (
           <HiresFields workflow={workflow} work={work} canApply={canHiresImage} onApply={onHiresImage} />
+        )}
+        {controlnet.available && (
+          <ControlNetFields
+            controlnet={controlnet}
+            inputFrame={tool === 'create' ? (workflow.template ?? work?.image) : work?.image}
+            current={faceSwapSource}
+            fitsInput={tool === 'create' && !workflow.template}
+            hiresActive={workflow.hiresActive}
+            canPreview={canPreviewControl}
+            onPreview={onPreviewControl}
+          />
         )}
         {detailer.available && (
           <DetailerFields

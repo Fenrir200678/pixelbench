@@ -1,0 +1,344 @@
+{
+  "types": [
+    { "id": "canny", "label": "Canny", "keywords": "canny", "union": "canny/lineart/anime_lineart/mlsd", "preprocessor": "canny" },
+    { "id": "depth", "label": "Depth", "keywords": "depth", "union": "depth", "preprocessor": "depth_anything_v2" },
+    { "id": "openpose", "label": "OpenPose", "keywords": "pose", "union": "openpose", "preprocessor": "dw_openpose_full" },
+    { "id": "lineart", "label": "Lineart", "keywords": "lineart|line_art", "union": "canny/lineart/anime_lineart/mlsd", "preprocessor": "lineart_realistic" },
+    { "id": "softedge", "label": "SoftEdge", "keywords": "softedge|soft_edge|hed|pidi|teed", "union": "hed/pidi/scribble/ted", "preprocessor": "softedge_pidinet" },
+    { "id": "scribble", "label": "Scribble", "keywords": "scribble|sketch", "union": "hed/pidi/scribble/ted", "preprocessor": "scribble_pidinet" },
+    { "id": "mlsd", "label": "MLSD", "keywords": "mlsd", "union": "canny/lineart/anime_lineart/mlsd", "preprocessor": "mlsd" },
+    { "id": "normal", "label": "NormalMap", "keywords": "normal", "union": "normal", "preprocessor": "normal_bae" },
+    { "id": "seg", "label": "Segmentation", "keywords": "seg", "union": "segment", "preprocessor": "seg_ofade20k" },
+    { "id": "shuffle", "label": "Shuffle", "keywords": "shuffle", "union": "auto", "preprocessor": "shuffle" },
+    { "id": "tile", "label": "Tile", "keywords": "tile|blur", "union": "tile", "preprocessor": "tile_resample" }
+  ],
+  "preprocessors": [
+    { "id": "none", "label": "Keiner", "types": [], "forge": ["None", "none"] },
+    {
+      "id": "invert",
+      "label": "Invertieren (weißer Hintergrund, schwarze Linien)",
+      "types": ["canny", "lineart", "softedge", "scribble", "mlsd"],
+      "node": "ImageInvert",
+      "forge": ["invert (from white bg & black line)", "invert"]
+    },
+    {
+      "id": "canny",
+      "label": "canny",
+      "types": ["canny"],
+      "node": "CannyEdgePreprocessor",
+      "resolution": true,
+      "a": { "input": "low_threshold", "label": "Untere Schwelle", "min": 1, "max": 255, "step": 1, "default": 100 },
+      "b": { "input": "high_threshold", "label": "Obere Schwelle", "min": 1, "max": 255, "step": 1, "default": 200 },
+      "forge": ["canny"]
+    },
+    {
+      "id": "canny_core",
+      "label": "canny",
+      "types": ["canny"],
+      "node": "Canny",
+      "fallback": "canny",
+      "a": { "input": "low_threshold", "label": "Untere Schwelle", "min": 0.01, "max": 0.99, "step": 0.01, "default": 0.4 },
+      "b": { "input": "high_threshold", "label": "Obere Schwelle", "min": 0.01, "max": 0.99, "step": 0.01, "default": 0.8 },
+      "forge": []
+    },
+    {
+      "id": "depth_anything_v2",
+      "label": "depth_anything_v2",
+      "download": true,
+      "types": ["depth"],
+      "node": "DepthAnythingV2Preprocessor",
+      "resolution": true,
+      "fixed": { "ckpt_name": "depth_anything_v2_vitl.pth" },
+      "forge": ["depth_anything_v2", "depth_anything"]
+    },
+    {
+      "id": "depth_midas",
+      "label": "depth_midas",
+      "download": true,
+      "types": ["depth"],
+      "node": "MiDaS-DepthMapPreprocessor",
+      "resolution": true,
+      "fixed": { "a": 6.283185307179586, "bg_threshold": 0.1 },
+      "forge": ["depth_midas"]
+    },
+    {
+      "id": "depth_zoe",
+      "label": "depth_zoe",
+      "download": true,
+      "types": ["depth"],
+      "node": "Zoe-DepthMapPreprocessor",
+      "resolution": true,
+      "forge": ["depth_zoe"]
+    },
+    {
+      "id": "dw_openpose_full",
+      "label": "dw_openpose_full",
+      "download": true,
+      "types": ["openpose"],
+      "node": "DWPreprocessor",
+      "resolution": true,
+      "fixed": {
+        "detect_hand": "enable",
+        "detect_body": "enable",
+        "detect_face": "enable",
+        "bbox_detector": "yolox_l.torchscript.pt",
+        "pose_estimator": "dw-ll_ucoco_384_bs5.torchscript.pt",
+        "scale_stick_for_xinsr_cn": "disable"
+      },
+      "forge": ["dw_openpose_full"]
+    },
+    {
+      "id": "openpose",
+      "label": "openpose",
+      "download": true,
+      "types": ["openpose"],
+      "node": "OpenposePreprocessor",
+      "resolution": true,
+      "fixed": { "detect_hand": "disable", "detect_body": "enable", "detect_face": "disable", "scale_stick_for_xinsr_cn": "disable" },
+      "forge": ["openpose"]
+    },
+    {
+      "id": "openpose_face",
+      "label": "openpose_face",
+      "download": true,
+      "types": ["openpose"],
+      "node": "OpenposePreprocessor",
+      "resolution": true,
+      "fixed": { "detect_hand": "disable", "detect_body": "enable", "detect_face": "enable", "scale_stick_for_xinsr_cn": "disable" },
+      "forge": ["openpose_face"]
+    },
+    {
+      "id": "openpose_faceonly",
+      "label": "openpose_faceonly",
+      "download": true,
+      "types": ["openpose"],
+      "node": "OpenposePreprocessor",
+      "resolution": true,
+      "fixed": { "detect_hand": "disable", "detect_body": "disable", "detect_face": "enable", "scale_stick_for_xinsr_cn": "disable" },
+      "forge": ["openpose_faceonly"]
+    },
+    {
+      "id": "openpose_hand",
+      "label": "openpose_hand",
+      "download": true,
+      "types": ["openpose"],
+      "node": "OpenposePreprocessor",
+      "resolution": true,
+      "fixed": { "detect_hand": "enable", "detect_body": "enable", "detect_face": "disable", "scale_stick_for_xinsr_cn": "disable" },
+      "forge": ["openpose_hand"]
+    },
+    {
+      "id": "openpose_full",
+      "label": "openpose_full",
+      "download": true,
+      "types": ["openpose"],
+      "node": "OpenposePreprocessor",
+      "resolution": true,
+      "fixed": { "detect_hand": "enable", "detect_body": "enable", "detect_face": "enable", "scale_stick_for_xinsr_cn": "disable" },
+      "forge": ["openpose_full"]
+    },
+    {
+      "id": "lineart_realistic",
+      "label": "lineart_realistic",
+      "download": true,
+      "types": ["lineart"],
+      "node": "LineArtPreprocessor",
+      "resolution": true,
+      "fixed": { "coarse": "disable" },
+      "forge": ["lineart_realistic"]
+    },
+    {
+      "id": "lineart_coarse",
+      "label": "lineart_coarse",
+      "download": true,
+      "types": ["lineart"],
+      "node": "LineArtPreprocessor",
+      "resolution": true,
+      "fixed": { "coarse": "enable" },
+      "forge": ["lineart_coarse"]
+    },
+    {
+      "id": "lineart_anime",
+      "label": "lineart_anime",
+      "download": true,
+      "types": ["lineart"],
+      "node": "AnimeLineArtPreprocessor",
+      "resolution": true,
+      "forge": ["lineart_anime", "lineart_anime_denoise"]
+    },
+    {
+      "id": "lineart_standard",
+      "label": "lineart_standard",
+      "types": ["lineart"],
+      "node": "LineartStandardPreprocessor",
+      "resolution": true,
+      "a": { "input": "guassian_sigma", "label": "Gauß-Sigma", "min": 0, "max": 100, "step": 0.1, "default": 6 },
+      "b": { "input": "intensity_threshold", "label": "Intensitätsschwelle", "min": 0, "max": 16, "step": 1, "default": 8 },
+      "forge": ["lineart_standard (from white bg & black line)", "lineart_standard"]
+    },
+    {
+      "id": "softedge_pidinet",
+      "label": "softedge_pidinet",
+      "download": true,
+      "types": ["softedge"],
+      "node": "PiDiNetPreprocessor",
+      "resolution": true,
+      "fixed": { "safe": "disable" },
+      "forge": ["softedge_pidinet"]
+    },
+    {
+      "id": "softedge_pidisafe",
+      "label": "softedge_pidisafe",
+      "download": true,
+      "types": ["softedge"],
+      "node": "PiDiNetPreprocessor",
+      "resolution": true,
+      "fixed": { "safe": "enable" },
+      "forge": ["softedge_pidisafe"]
+    },
+    {
+      "id": "softedge_hed",
+      "label": "softedge_hed",
+      "download": true,
+      "types": ["softedge"],
+      "node": "HEDPreprocessor",
+      "resolution": true,
+      "fixed": { "safe": "disable" },
+      "forge": ["softedge_hed"]
+    },
+    {
+      "id": "softedge_hedsafe",
+      "label": "softedge_hedsafe",
+      "download": true,
+      "types": ["softedge"],
+      "node": "HEDPreprocessor",
+      "resolution": true,
+      "fixed": { "safe": "enable" },
+      "forge": ["softedge_hedsafe"]
+    },
+    {
+      "id": "softedge_teed",
+      "label": "softedge_teed",
+      "download": true,
+      "types": ["softedge"],
+      "node": "TEEDPreprocessor",
+      "resolution": true,
+      "a": { "input": "safe_steps", "label": "Sichere Schritte", "min": 0, "max": 10, "step": 1, "default": 2 },
+      "forge": ["softedge_teed"]
+    },
+    {
+      "id": "scribble_pidinet",
+      "label": "scribble_pidinet",
+      "download": true,
+      "types": ["scribble"],
+      "node": "Scribble_PiDiNet_Preprocessor",
+      "resolution": true,
+      "fixed": { "safe": "enable" },
+      "forge": ["scribble_pidinet"]
+    },
+    {
+      "id": "scribble_hed",
+      "label": "scribble_hed",
+      "download": true,
+      "types": ["scribble"],
+      "node": "FakeScribblePreprocessor",
+      "resolution": true,
+      "fixed": { "safe": "enable" },
+      "forge": ["scribble_hed"]
+    },
+    {
+      "id": "scribble_xdog",
+      "label": "scribble_xdog",
+      "types": ["scribble"],
+      "node": "Scribble_XDoG_Preprocessor",
+      "resolution": true,
+      "a": { "input": "threshold", "label": "XDoG-Schwelle", "min": 1, "max": 64, "step": 1, "default": 32 },
+      "forge": ["scribble_xdog"]
+    },
+    {
+      "id": "mlsd",
+      "label": "mlsd",
+      "download": true,
+      "types": ["mlsd"],
+      "node": "M-LSDPreprocessor",
+      "resolution": true,
+      "a": { "input": "score_threshold", "label": "MLSD-Wertschwelle", "min": 0.01, "max": 2, "step": 0.01, "default": 0.1 },
+      "b": { "input": "dist_threshold", "label": "MLSD-Abstandsschwelle", "min": 0.01, "max": 20, "step": 0.01, "default": 0.1 },
+      "forge": ["mlsd"]
+    },
+    {
+      "id": "normal_bae",
+      "label": "normal_bae",
+      "download": true,
+      "types": ["normal"],
+      "node": "BAE-NormalMapPreprocessor",
+      "resolution": true,
+      "forge": ["normal_bae"]
+    },
+    {
+      "id": "normal_midas",
+      "label": "normal_midas",
+      "download": true,
+      "types": ["normal"],
+      "node": "MiDaS-NormalMapPreprocessor",
+      "resolution": true,
+      "fixed": { "a": 6.283185307179586 },
+      "a": { "input": "bg_threshold", "label": "Hintergrundschwelle", "min": 0, "max": 1, "step": 0.01, "default": 0.4 },
+      "forge": ["normal_midas"]
+    },
+    {
+      "id": "seg_ofade20k",
+      "label": "seg_ofade20k",
+      "download": true,
+      "types": ["seg"],
+      "node": "OneFormer-ADE20K-SemSegPreprocessor",
+      "resolution": true,
+      "forge": ["seg_ofade20k"]
+    },
+    {
+      "id": "seg_ofcoco",
+      "label": "seg_ofcoco",
+      "download": true,
+      "types": ["seg"],
+      "node": "OneFormer-COCO-SemSegPreprocessor",
+      "resolution": true,
+      "forge": ["seg_ofcoco"]
+    },
+    {
+      "id": "seg_ufade20k",
+      "label": "seg_ufade20k",
+      "download": true,
+      "types": ["seg"],
+      "node": "UniFormer-SemSegPreprocessor",
+      "resolution": true,
+      "forge": ["seg_ufade20k"]
+    },
+    {
+      "id": "shuffle",
+      "label": "shuffle",
+      "types": ["shuffle"],
+      "node": "ShufflePreprocessor",
+      "resolution": true,
+      "seed": "seed",
+      "forge": ["shuffle"]
+    },
+    {
+      "id": "tile_resample",
+      "label": "tile_resample",
+      "types": ["tile"],
+      "node": "TilePreprocessor",
+      "resolution": true,
+      "a": { "input": "pyrUp_iters", "label": "Weichzeichnen-Stufen", "min": 1, "max": 10, "step": 1, "default": 3 },
+      "forge": ["tile_resample"]
+    },
+    {
+      "id": "blur_gaussian",
+      "label": "blur_gaussian",
+      "types": ["tile"],
+      "node": "ImageBlur",
+      "fixed": { "blur_radius": 15 },
+      "a": { "input": "sigma", "label": "Sigma", "min": 0.1, "max": 10, "step": 0.1, "default": 5 },
+      "forge": ["blur_gaussian"]
+    }
+  ]
+}

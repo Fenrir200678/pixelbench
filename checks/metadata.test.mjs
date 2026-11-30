@@ -184,3 +184,72 @@ test('Pixelbench writes Forge text and its own record, and reads its record back
   const stored = new DataView(written.buffer).getUint32(33 + 8 + length)
   assert.equal(stored, crc32(written.subarray(37, 41 + length)))
 })
+
+test('ControlNet units are written in Forge format and read back from Forge and Pixelbench data', async () => {
+  const { generationText, parsePixelbench } = await import('../src/metadata/pixelbench.ts')
+  const { settingsOf } = await import('../src/metadata/settings.ts')
+  // A line as Forge's infotext.py writes it: the unit is quoted because it has commas and colons.
+  const forge = parseForge(
+    'a house\nSteps: 20, Sampler: Euler, Seed: 1, Size: 1024x1024, ' +
+      'ControlNet 0: "Module: canny, Model: diffusers_xl_canny_full [a1b2c3d4], Weight: 0.8, Resize Mode: Just Resize, ' +
+      'Processor Res: 512, Threshold A: 100, Threshold B: 200, Guidance Start: 0.1, Guidance End: 0.6, ' +
+      'Pixel Perfect: True, Control Mode: Balanced, Hr Option: Low res only", Version: f2.0.1'
+  )
+  assert.deepEqual(settingsOf(forge).controlnets, [
+    {
+      module: 'canny',
+      model: 'diffusers_xl_canny_full',
+      weight: 0.8,
+      resize: 'resize',
+      resolution: 512,
+      a: 100,
+      b: 200,
+      start: 0.1,
+      end: 0.6,
+      pixelPerfect: true,
+      hires: 'low'
+    }
+  ])
+  const unit = {
+    preprocessor: 'canny_core',
+    model: 'SDXL/union.safetensors',
+    type: 'canny',
+    weight: 1,
+    start: 0,
+    end: 1,
+    pixelPerfect: false,
+    resolution: 768,
+    a: 0.4,
+    b: 0.8,
+    hires: 'both',
+    resize: 'crop'
+  }
+  const record = {
+    tool: 'create',
+    profile: 'sdxl-t2i',
+    prompt: 'a fox',
+    seed: 7,
+    size: [1024, 1024],
+    parameters: { steps: 25 },
+    controlnets: [unit, { ...unit, preprocessor: 'none', model: 'depth.safetensors', a: undefined, b: undefined }]
+  }
+  const entries = generationText(record)
+  const written = settingsOf(parseForge(entries[0].value)).controlnets
+  assert.equal(written.length, 2)
+  assert.deepEqual(written[0], {
+    module: 'canny',
+    model: 'union',
+    weight: 1,
+    resize: 'crop',
+    resolution: 768,
+    a: 0.4,
+    b: 0.8,
+    start: 0,
+    end: 1,
+    pixelPerfect: false,
+    hires: 'both'
+  })
+  assert.equal(written[1].module, 'None')
+  assert.equal(written[1].a, undefined)
+  assert.deepEqual(settingsOf(parsePixelbench(entries[1].value, entries)).controlnets, written)
+})

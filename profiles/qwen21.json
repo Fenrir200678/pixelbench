@@ -135,5 +135,18 @@
     "images.image_2"
   ],
   "negative": true,
-  "lora": { "model": ["unet", 0], "family": "qwen-image" }
+  "lora": { "model": ["unet", 0], "family": "qwen-image" },
+  "controlnet": {
+    "kind": "patch",
+    "family": "qwen-image",
+    "node": "ZImageFunControlnet",
+    "model": ["cache", 0],
+    "vae": ["vae", 0],
+    "recommended": {
+      "name": "Qwen-Image 2.1 Fun ControlNet Union",
+      "file": "Qwen-Image-2.1-Fun-Controlnet-Union.safetensors",
+      "size": "7.6 GB",
+      "url": "https://huggingface.co/alibaba-pai/Qwen-Image-2.1-Fun-Controlnet-Union/blob/main/Qwen-Image-2.1-Fun-Controlnet-Union.safetensors"
+    }
+  }
 }

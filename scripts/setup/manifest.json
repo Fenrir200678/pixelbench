@@ -56,6 +56,27 @@
       "commit": "13ef60f20828949becada815d3cbc371eb5ccaab",
       "purpose": "Krea 2 edit",
       "requirements": []
+    },
+    {
+      "folder": "comfyui_controlnet_aux",
+      "repo": "Fannovel16/comfyui_controlnet_aux",
+      "commit": "c2655d2970d810d8a3d71deed204cdf416b66132",
+      "purpose": "ControlNet preprocessors",
+      "requirements": [
+        "huggingface_hub",
+        "scipy",
+        "filelock",
+        "einops",
+        "pyyaml",
+        "scikit-image",
+        "scikit-learn",
+        "python-dateutil",
+        "omegaconf",
+        "addict",
+        "yacs",
+        "matplotlib",
+        "opencv-python-headless|opencv-python|opencv-contrib-python"
+      ]
     }
   ],
   "local": [

@@ -1,9 +1,13 @@
 import i18n, { type TFunction } from 'i18next'
+import { api } from '../api/client.js'
+import { controlCanvas, type ControlInput } from '../editor/controlnet.js'
 import { detailStage, type DetailBase } from '../editor/detailer.js'
 import { rememberGeneration } from '../editor/frameInfo.js'
-import { prepare, type Request, type Variant } from '../editor/generation.js'
+import { prepare, templateArea, type Request, type Variant } from '../editor/generation.js'
 import { upscaleMeasurement } from '../editor/geometry.js'
 import { scaledSize } from '../editor/upscale.js'
+import { cropSource, flattened, outpaintSource } from '../image/canvas.js'
+import { asBase64, frameFromRawResponse } from '../image/files.js'
 import type { Mask } from '../image/mask.js'
 import { maskIntersects, transparentMask } from '../image/pixels.js'
 import type { RunOutcome } from '../settings/notify.js'
@@ -12,6 +16,7 @@ import type { Profile } from '../types/api.js'
 import type { Notice, Tool } from '../types/editor.js'
 import type { Frame, ReferenceImage } from '../types/image.js'
 import type { Bridge } from './useBridge.js'
+import type { ControlNet } from './useControlNet.js'
 import type { useDocument } from './useDocument.js'
 import type { Detailer } from './useDetailer.js'
 import type { FaceSwap } from './useFaceSwap.js'
@@ -57,6 +62,7 @@ type Inputs = {
   workflow: Workflow
   detailer: Detailer
   faceSwap: FaceSwap
+  controlnet: ControlNet
   variants: ReturnType<typeof useVariants>
   maskData?: ReturnType<Mask['get']>
   references: ReferenceImage[]
@@ -72,6 +78,7 @@ export function useEditorGeneration({
   workflow,
   detailer,
   faceSwap,
+  controlnet,
   variants,
   maskData,
   references,
@@ -114,7 +121,8 @@ export function useEditorGeneration({
       modelsReady &&
       workflow.lorasReady &&
       areaReady &&
-      workflow.hiresRunnable
+      workflow.hiresRunnable &&
+      controlnet.ready
     )
   const replayProfile = status?.profiles.find((item) => item.id === candidate?.prepared.request.profile)
   const replayModels = candidate?.prepared.request.models
@@ -149,7 +157,12 @@ export function useEditorGeneration({
             ? t('Markiere einen Bereich innerhalb des Generierungsrahmens.')
             : t('Einen Bereich markieren')
           : t('Den Zielrahmen erweitern')
-        : ''
+        : controlnet.problem
+          ? t('ControlNet {{unit}}: {{problem}}', {
+              unit: controlnet.problem.index + 1,
+              problem: t(controlnet.problem.problem ?? '')
+            })
+          : ''
 
   function currentRenderInputs(profile: Profile) {
     return {
@@ -166,7 +179,7 @@ export function useEditorGeneration({
   // A hires fix on an existing image: the variant's or the document's pixels, enlarged and re-rendered.
   function hiresJob(
     source: Frame,
-    request: Pick<Request, 'prompt' | 'negative' | 'seed' | 'parameters' | 'models' | 'loras'>,
+    request: Pick<Request, 'prompt' | 'negative' | 'seed' | 'parameters' | 'models' | 'loras' | 'controlnets'>,
     sourceProfile: Profile
   ) {
     const hires = workflow.hiresFor([source.w, source.h])
@@ -187,6 +200,8 @@ export function useEditorGeneration({
       parameters,
       models: request.models ?? {},
       loras: request.loras,
+      // The render's ControlNet units. The server keeps those for the hires pass and enlarges their images.
+      controlnets: request.controlnets,
       hires
     })
   }
@@ -202,7 +217,9 @@ export function useEditorGeneration({
     const { detector, settings } = detailer
     if (!detector || !base) return []
     const parameters = detailer.parametersFor(base.profile, base.parameters)
-    return [detailStage(settings, { ...base, parameters, upscaler: detailer.upscaler }, detector, source)]
+    // ControlNet guides each detail crop, with the same crop of its control image.
+    const controls = base.profile.id === profile?.id ? controlnet.inputs(false) : []
+    return [detailStage(settings, { ...base, parameters, upscaler: detailer.upscaler, controls }, detector, source)]
   }
   // The detailer on the shown image: the selected variant or the open image.
   const detailSource = candidate?.frame ?? work?.image
@@ -350,8 +367,11 @@ export function useEditorGeneration({
       rememberPrompt(profile)
       // With the hires fix, the rendered variant is enlarged in a second job with the same request.
       const hires = workflow.hiresActive
+      // Without image to image, units that use the editor image take the open image, fitted to the output.
+      const controls = controlnet.inputs(hires, template ? undefined : work?.image)
       const inputs = {
         ...currentRenderInputs(profile),
+        controls,
         source: template,
         strength: workflow.prefs.strength,
         colorMatch: template && workflow.colorMatchAvailable ? Number(workflow.prefs.colorMatch) || 0 : 0,
@@ -364,9 +384,10 @@ export function useEditorGeneration({
         variance: workflow.varianceAvailable ? Number(workflow.prefs.variance) || 0 : 0
       }
       // A variant with exactly these inputs already exists, typically after locking its seed: only upscale it.
-      const rendered = hires
-        ? [candidate, ...[...variants.items].reverse()].find((item) => item && sameRender(item, inputs))
-        : undefined
+      const rendered =
+        hires && !controls.length
+          ? [candidate, ...[...variants.items].reverse()].find((item) => item && sameRender(item, inputs))
+          : undefined
       const reuse = rendered && hiresJob(rendered.frame, rendered.prepared.request, profile)
       // The detailer follows the render and the hires fix, with the same prompt, seed and LoRAs.
       const detail = detailer.active ? detailStages(inputs) : []
@@ -418,16 +439,68 @@ export function useEditorGeneration({
           edge,
           tool,
           colorMatch: workflow.colorMatchAvailable ? Number(colorMatch) || 0 : 0,
-          references: references.slice(0, profile.referenceLimit ?? 1).map((item) => item.frame)
+          references: references.slice(0, profile.referenceLimit ?? 1).map((item) => item.frame),
+          controls: controlnet.inputs(false)
         })
       ),
       ...swapStages()
     ])
   }
 
+  // Preprocessor preview: the unit's control image, lined up as the next job would send it, through its preprocessor.
+  function previewCanvas(control: ControlInput) {
+    if (!measurement) return undefined
+    const { crop, target, effective: size } = measurement
+    const [w, h] = size
+    const source = create ? template : work?.image
+    const own = controlCanvas(control, { tool, source, crop, target, size })
+    if (own || !source) return own
+    if (create) return flattened(cropSource(source, templateArea(source, w, h)), w, h)
+    if (tool === 'outpaint') return flattened(outpaintSource(source, target), w, h)
+    return flattened(cropSource(source, crop), w, h)
+  }
+  const canPreviewControl = !jobBlocked && Boolean(measurement)
+
+  function previewControl(index: number) {
+    const entry = controlnet.units[index]
+    const preprocessor = entry?.resolved.preprocessor
+    const control = controlnet.unitInput(index, create && !template ? work?.image : undefined)
+    if (!canPreviewControl || !entry || !preprocessor?.node || !measurement) return
+    const image = control && previewCanvas(control)
+    if (!image) {
+      notice(entry.unit.source === 'image' ? 'Steuerbild fehlt.' : 'Zuerst ein Bild öffnen.')
+      return
+    }
+    const { a, b, pixelPerfect, resolution } = control.settings
+    void generation.run([
+      async (runner) => {
+        const done = await runner.job({
+          tool: 'preprocess',
+          image: await asBase64(image),
+          preprocessor: preprocessor.id,
+          pixelPerfect,
+          resolution,
+          a,
+          b,
+          size: measurement.effective
+        })
+        if (!done) return undefined
+        try {
+          const frame = await frameFromRawResponse(await fetch(done.path + '/image?raw=1'))
+          controlnet.setPreview(index, { frame, preprocessor: preprocessor.id })
+        } finally {
+          await api(done.path + '/release', {}).catch(() => {})
+        }
+        return undefined
+      }
+    ])
+  }
+
   return {
     generation,
     jobBlocked,
+    canPreviewControl,
+    previewControl,
     canRun,
     runTitle,
     replayProfile,

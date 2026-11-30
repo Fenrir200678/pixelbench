@@ -1,0 +1,153 @@
+/* ---------- ControlNet ---------- */
+
+/* The signal path of a unit: control image, preprocessor wire, map. Two equal tiles with the wire between them. */
+.controlnet-signal {
+  --wire: var(--border-strong);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(56px, 0.7fr) minmax(0, 1fr);
+  align-items: start;
+}
+/* A unit that guides the render: its path carries the accent, the only color in the section. */
+.controlnet-signal[data-active='true'] {
+  --wire: var(--accent-border);
+}
+.controlnet-tile {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+.controlnet-tile-image {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+.controlnet-tile-image > canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.controlnet-tile-image > span {
+  padding: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+.controlnet-tile[data-empty='true'] .controlnet-tile-image {
+  box-shadow: none;
+  outline: 1px dashed var(--border-default);
+  outline-offset: -1px;
+}
+.controlnet-tile[data-dragging='true'] .controlnet-tile-image {
+  background: var(--accent-subtle);
+  outline: 1px solid var(--accent-border);
+}
+.controlnet-signal[data-active='true'] .controlnet-tile:last-child .controlnet-tile-image {
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+/* A map from another preprocessor: still shown, but faded until it is computed again. */
+.controlnet-tile[data-stale='true'] .controlnet-tile-image > canvas {
+  opacity: 0.4;
+}
+.controlnet-tile figcaption {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+.controlnet-tile[data-stale='true'] figcaption {
+  color: var(--status-warn-text);
+}
+.controlnet-refresh {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+}
+/* The wire runs at the tiles' vertical center: a line, an arrowhead and the preprocessor above it. */
+.controlnet-wire {
+  position: relative;
+  display: grid;
+  align-self: stretch;
+  align-content: center;
+  justify-items: center;
+  padding: 0 var(--space-1) calc(var(--text-xs) * 1.35 + var(--space-1));
+}
+.controlnet-wire::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - (var(--text-xs) * 1.35 + var(--space-1)) / 2);
+  left: var(--space-1);
+  right: calc(var(--space-1) + 4px);
+  border-top: 1px solid var(--wire);
+}
+.controlnet-wire::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - (var(--text-xs) * 1.35 + var(--space-1)) / 2 - 4px);
+  right: var(--space-1);
+  border: 4px solid transparent;
+  border-left: 5px solid var(--wire);
+  border-right: 0;
+}
+.controlnet-wire > span {
+  max-width: 100%;
+  margin-bottom: var(--space-4);
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.controlnet-signal[data-active='true'] .controlnet-wire > span {
+  color: var(--accent-text);
+}
+
+/* Labeled switches with one label column, as in the face swap. */
+.controlnet-rows {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+.controlnet-row {
+  display: contents;
+}
+.controlnet-row > span {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+.controlnet-image-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.controlnet-image-name {
+  flex: 1 0 100%;
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Control types are names, not ratios: they wrap in the text face. */
+.ratio-chips.controlnet-types {
+  margin-bottom: 0;
+}
+.ratio-chips.controlnet-types button {
+  font-family: inherit;
+}
+
+/* The missing-model note carries a recommendation and its link, so it is not cut to the usual height. */
+.field-note.warn.controlnet-missing {
+  max-height: none;
+}
+/* Where the file goes belongs to the recommendation above it, so no divider between them. */
+.field-note.warn > p + .controlnet-missing-place {
+  margin-top: var(--space-1);
+  padding-top: 0;
+  border-top: 0;
+}
