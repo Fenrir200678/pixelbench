@@ -59,6 +59,7 @@ Replace an area with the mask brush.
 - **Color correction** in the Mask section matches the colors of the result to the source image, as in Img2Img (0 is off). It needs the KJNodes node `ColorMatchV2`.
 - **C** switches the generation frame on or off in Edit and Inpaint.
 - Applying a detailer variant turns the detected masks into the Inpaint mask, where you can extend or erase them.
+- **Create mask** in the mask brush's toolbar opens the mask helper. Type what to mask, such as `car, dog` (English terms, up to four, separated by commas), or pick a quick choice: **Subject** and **Background** come from BiRefNet, the model from Remove background; **People**, **Faces**, **Hair**, **Clothing** and **Sky** are terms for SAM3, the model the detailer uses. **Replace** sets the found area as the mask, **Add** extends the mask and **Subtract** cuts it out. **Grow** widens the area by up to 64 px. **Invert mask** swaps masked and unmasked areas, so a selected subject turns into a background mask. The result is a painted mask: the brush and eraser keep working on it, and undo brings back the previous one. The soft edge comes from **Soft mask edge** under **Mask**.
 
 Outside the mask the original pixels are kept. PNG channel values outside the effective mask stay unchanged.
 

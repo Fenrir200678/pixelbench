@@ -51,7 +51,7 @@ type Props = {
   adjustments: ReturnType<typeof useAdjustments>
   editorGeneration: Pick<
     ReturnType<typeof useEditorGeneration>,
-    'generation' | 'replayProfile' | 'canReplay' | 'variantUpscale' | 'variantDetail' | 'run'
+    'generation' | 'replayProfile' | 'canReplay' | 'variantUpscale' | 'variantDetail' | 'run' | 'maskHelper'
   >
   bridge: Bridge
   opacity: number
@@ -278,6 +278,7 @@ export function CanvasWorkspace({
         onDeleteDrawing={tools.deleteDrawing}
         onToggleMask={tools.toggleMask}
         onClearMask={tools.clearMask}
+        maskHelper={editorGeneration.maskHelper}
         onBrush={tools.setBrushSize}
         onBaseline={setDisplayedBaseline}
         frame={work && frameControls(tool, work, workflow, setCrop)}

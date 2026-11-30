@@ -506,3 +506,61 @@
   color: var(--text-muted);
   font: var(--text-xs) var(--font-mono);
 }
+
+/* ---------- Mask helper ---------- */
+
+.mask-helper-panel {
+  position: fixed;
+  z-index: var(--z-popover);
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  overflow: auto;
+  border-radius: var(--radius-xl);
+  background: var(--surface-panel);
+  box-shadow: var(--shadow-dialog);
+  animation: mask-helper-in var(--duration-base) var(--ease-out);
+}
+@keyframes mask-helper-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mask-helper-panel {
+    animation: none;
+  }
+}
+.mask-helper-panel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mask-helper-panel h2 {
+  color: var(--text-primary);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.mask-helper-search {
+  display: flex;
+  gap: var(--space-1-5);
+}
+.mask-helper-panel .field-note {
+  margin-top: calc(var(--space-2) * -1);
+}
+/* Quick choices wrap as chips. Subject and background come first, as they cover the whole picture. */
+.mask-helper-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.mask-helper-presets > button {
+  border: 1px solid var(--border-subtle);
+}
+.mask-helper-modes {
+  margin: 0;
+}
+.mask-helper-invert {
+  justify-content: center;
+}

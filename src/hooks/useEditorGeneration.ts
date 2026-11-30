@@ -20,6 +20,7 @@ import type { ControlNet } from './useControlNet.js'
 import type { useDocument } from './useDocument.js'
 import type { Detailer } from './useDetailer.js'
 import type { FaceSwap } from './useFaceSwap.js'
+import { useMaskHelper } from './useMaskHelper.js'
 import { restorationStages, useRestoration } from './useRestoration.js'
 import { jobStage, useGeneration, type Stage } from './useGeneration.js'
 import type { useVariants } from './useVariants.js'
@@ -59,7 +60,7 @@ function sameRender(
 type Inputs = {
   tool: Tool
   bridge: Bridge
-  document: Pick<ReturnType<typeof useDocument>, 'work' | 'drawing' | 'importing'>
+  document: Pick<ReturnType<typeof useDocument>, 'work' | 'drawing' | 'importing' | 'mask' | 'commit'>
   workflow: Workflow
   detailer: Detailer
   faceSwap: FaceSwap
@@ -281,6 +282,8 @@ export function useEditorGeneration({
   // Background removal in Extras, on the same shown image as the detailer. The whole image keeps its size.
   const background = useBackgroundRemoval(status, notice)
   const canRemoveBackground = !jobBlocked && background.ready && Boolean(detailSource)
+  // Inpaint's mask helper shares BiRefNet with the background removal.
+  const maskHelper = useMaskHelper({ status, document, background, run: generation.run, blocked: jobBlocked, notice })
 
   function removeBackground() {
     const source = detailSource
@@ -529,6 +532,7 @@ export function useEditorGeneration({
     faceSwapImage,
     background: { ...background, canRun: canRemoveBackground, run: removeBackground },
     restoration: { ...restoration, canRun: canRestore, run: restore },
+    maskHelper,
     run
   }
 }

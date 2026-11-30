@@ -4,6 +4,7 @@ import {
   ArrowUpNarrowWide,
   Bandage,
   Bell,
+  Blend,
   BookOpen,
   Check,
   ChevronDown,
@@ -46,6 +47,7 @@ import {
   Scan,
   ScanFace,
   ScanLine,
+  ScanSearch,
   Search,
   SlidersHorizontal,
   SlidersVertical,
@@ -116,6 +118,8 @@ const icons = {
   search: Search,
   star: Star,
   restore: Bandage,
+  'mask-find': ScanSearch,
+  'mask-invert': Blend,
   'sort-newest': ArrowDownWideNarrow,
   'sort-oldest': ArrowUpNarrowWide
 }

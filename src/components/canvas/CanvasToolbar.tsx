@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { canvasKeys } from '../../editor/tools.js'
+import type { MaskHelper } from '../../hooks/useMaskHelper.js'
 import type { Tool } from '../../types/editor.js'
 import { Button } from '../../ui/Button.js'
+import { MaskHelperButton } from './MaskHelper.js'
 import { BrushSize, FrameOptions, MaskOptions, PaintOptions, type FrameControls } from './ToolOptions.js'
 
 type Props = {
@@ -34,6 +36,8 @@ type Props = {
   onDeleteDrawing: () => void
   onToggleMask: () => void
   onClearMask: () => void
+  /** Masks from text terms or the subject, in Inpaint. */
+  maskHelper?: MaskHelper
   onBrush: (size: number) => void
   onBaseline: () => void
   /** Variant strip controls shown at the left edge of the bar. */
@@ -187,6 +191,7 @@ function ToolContext({ context, ...props }: Props & { context: Context }) {
           onToggleMask={props.onToggleMask}
           onClearMask={props.onClearMask}
         />
+        {props.maskHelper && <MaskHelperButton helper={props.maskHelper} hasMask={props.hasMask} />}
       </>
     )
   // The slot is never empty: tools without options explain what they do instead.

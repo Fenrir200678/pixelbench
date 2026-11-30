@@ -265,3 +265,43 @@ export function replaceRegion(base: Uint8ClampedArray, patch: Uint8ClampedArray,
   }
   return base
 }
+
+// ---------- Mask helper: found areas joined with the painted mask ----------
+
+/** Every pixel above half strength counts, as the painted mask does for inpainting. */
+export function binary(alpha: Uint8ClampedArray) {
+  const result = new Uint8ClampedArray(alpha.length)
+  for (let i = 0; i < alpha.length; i++) if (alpha[i] > 127) result[i] = 255
+  return result
+}
+
+export function invertMask(alpha: Uint8ClampedArray) {
+  const result = new Uint8ClampedArray(alpha.length)
+  for (let i = 0; i < alpha.length; i++) result[i] = 255 - alpha[i]
+  return result
+}
+
+export function unionMask(masks: Uint8ClampedArray[], length: number) {
+  const union = new Uint8ClampedArray(length)
+  for (const mask of masks) for (let i = 0; i < length; i++) if (mask[i]) union[i] = 255
+  return union
+}
+
+/** The found area, grown by grow pixels, joined with the current mask. */
+export function combineMask(
+  current: Uint8ClampedArray,
+  found: Uint8ClampedArray,
+  w: number,
+  h: number,
+  mode: 'replace' | 'add' | 'subtract',
+  grow: number
+) {
+  const area = growMask(binary(found), w, h, Math.round(grow))
+  if (mode === 'replace') return area
+  const result = new Uint8ClampedArray(current)
+  for (let i = 0; i < result.length; i++) {
+    if (!area[i]) continue
+    result[i] = mode === 'add' ? 255 : 0
+  }
+  return result
+}

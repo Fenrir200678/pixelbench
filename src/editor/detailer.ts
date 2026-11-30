@@ -2,7 +2,7 @@ import { api } from '../api/client.js'
 import type { Runner, Stage } from '../hooks/useGeneration.js'
 import { cropSource, flattened, maskSurface, resized, surface } from '../image/canvas.js'
 import { asBase64, frameFromRawResponse } from '../image/files.js'
-import { bounds, cropForMask, cutMask, featherInward, fitSize, growMask } from '../image/pixels.js'
+import { bounds, cropForMask, cutMask, featherInward, fitSize, growMask, unionMask } from '../image/pixels.js'
 import { bestPerClass, boxMask } from '../image/yolo.js'
 import type { LoraChoice, Parameters, Profile } from '../types/api.js'
 import type { Frame, Rect } from '../types/image.js'
@@ -178,16 +178,19 @@ async function detectBoxes(frame: Frame, settings: DetailerSettings, model: stri
   }
 }
 
-// One binary mask per detected object, at the size of the detection image.
-async function detect(runner: Runner, frame: Frame, settings: DetailerSettings, detector: Detector) {
-  if (detector.kind === 'yolo') return detectBoxes(frame, settings, detector.model, detector.labels)
+// SAM3 in ComfyUI: one binary mask per object found for the text terms, at the size of the image.
+export async function samMasks(
+  runner: Runner,
+  frame: Frame,
+  search: { terms: string; limit: number; threshold: number; checkpoint: string }
+) {
   const done = await runner.job({
     tool: 'detect',
     image: await asBase64(flattened(surface(frame), frame.w, frame.h)),
-    terms: settings.terms,
-    limit: settings.limit,
-    threshold: settings.threshold,
-    detector: detector.checkpoint
+    terms: search.terms,
+    limit: search.limit,
+    threshold: search.threshold,
+    detector: search.checkpoint
   })
   if (!done) return undefined
   try {
@@ -205,10 +208,11 @@ async function detect(runner: Runner, frame: Frame, settings: DetailerSettings, 
   }
 }
 
-function unionMask(masks: Uint8ClampedArray[], length: number) {
-  const union = new Uint8ClampedArray(length)
-  for (const mask of masks) for (let i = 0; i < length; i++) if (mask[i]) union[i] = 255
-  return union
+// One binary mask per detected object, at the size of the detection image.
+function detect(runner: Runner, frame: Frame, settings: DetailerSettings, detector: Detector) {
+  if (detector.kind === 'yolo') return detectBoxes(frame, settings, detector.model, detector.labels)
+  const { terms, limit, threshold } = settings
+  return samMasks(runner, frame, { terms, limit, threshold, checkpoint: detector.checkpoint })
 }
 
 // source: a fixed image, otherwise the previous variant of the run. The result keeps the original for comparison.
