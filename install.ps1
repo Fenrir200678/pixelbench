@@ -45,13 +45,30 @@ function Install-Node {
 function New-Shortcut {
   $desktop = [Environment]::GetFolderPath('Desktop')
   $file = Join-Path $desktop 'Pixelbench.lnk'
+  $cmdPath = Join-Path $root 'Pixelbench.cmd'
   $shell = New-Object -ComObject WScript.Shell
   $link = $shell.CreateShortcut($file)
-  $link.TargetPath = Join-Path $root 'Pixelbench.cmd'
+  # Target Microsoft-signed cmd.exe so Explorer does not show the "unknown publisher" warning for .cmd files.
+  $link.TargetPath = Join-Path $env:SystemRoot 'System32\cmd.exe'
+  $link.Arguments = '/c ""' + $cmdPath + '""'
   $link.WorkingDirectory = $root
   $link.Description = 'Start Pixelbench'
+  # Prefer public\pixelbench.ico in a git checkout (not wiped by npm run build); release zips ship dist\pixelbench.ico.
+  $icon = Join-Path $root 'public\pixelbench.ico'
+  if (-not (Test-Path $icon)) { $icon = Join-Path $root 'dist\pixelbench.ico' }
+  if (Test-Path $icon) { $link.IconLocation = "$icon,0" }
   $link.Save()
   Write-Ok "Shortcut on the desktop: $file"
+}
+
+function Test-OwnShortcut($file) {
+  try {
+    $link = (New-Object -ComObject WScript.Shell).CreateShortcut($file)
+    $normRoot = $root.TrimEnd('\')
+    return ($link.WorkingDirectory.TrimEnd('\') -ieq $normRoot) -or ($link.TargetPath -ieq (Join-Path $root 'Pixelbench.cmd'))
+  } catch {
+    return $false
+  }
 }
 
 Write-Host 'Pixelbench installer'
@@ -81,7 +98,9 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 if ($args -contains '--check' -or $args -contains '--help') { exit 0 }
 
 $desktopLink = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Pixelbench.lnk'
-if (-not (Test-Path $desktopLink) -and ($args -notcontains '--yes')) {
+if (Test-Path $desktopLink) {
+  if (Test-OwnShortcut $desktopLink) { New-Shortcut }
+} elseif ($args -notcontains '--yes') {
   $answer = Read-Host "`n  ? Create a desktop shortcut? (Y/n)"
   if (-not $answer -or $answer -match '^y(es)?$') { New-Shortcut }
 }

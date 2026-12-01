@@ -1,6 +1,7 @@
 @echo off
 rem Starts Pixelbench and opens it in the default browser. Close this window or press Ctrl+C to stop it.
 setlocal
+title Pixelbench
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 (
