@@ -19,7 +19,7 @@ Pixelbench is a local image editor for Windows and for Macs with Apple Silicon. 
 
 - Create images from a prompt, with optional hires fix and a reference or template image (img2img).
 - Edit an image with an instruction and image references: up to 15 with Qwen-Image Edit 2.1, up to 3 with FLUX.2 [klein].
-- Inpaint with a mask brush, outpaint by dragging the frame handles, and paint color sketches on a drawing layer.
+- Inpaint with a mask brush (including a smart object brush and text/quick-choice mask helper), outpaint by dragging the frame handles, and paint color sketches on a drawing layer.
 - ControlNet with up to three units per job (preprocessors, Pixel Perfect, preview maps, hires fix and detailer support) for SDXL, Z-Image, Z-Image Turbo and Qwen-Image 2.1.
 - Detailer (YOLO in the browser or SAM3) that finds objects and redraws them in more detail, with its own sampling settings if wanted.
 - Face swap with hyperswap or inswapper and optional GPEN, GFPGAN or CodeFormer restoration.
@@ -41,7 +41,7 @@ Pixelbench is a local image editor for Windows and for Macs with Apple Silicon. 
 | FLUX.2 [klein] 9B | Text to image, image to image, KV edit with up to 3 reference images, inpainting and KV outpainting |
 | FLUX.1 Fill       | Inpainting and outpainting                                 |
 | SDXL              | Text to image, image to image, inpainting and outpainting (with ControlNet) |
-| Upscale models    | ESRGAN-style upscalers through ComfyUI, or plain Lanczos   |
+| Upscale models    | ESRGAN-style upscalers through ComfyUI, Kandinsky ImageSR 2.0, or plain Lanczos |
 
 Pixelbench does not download models. It uses the weights you already have in your ComfyUI model folders, and each profile shows which files it is missing. See [Profiles and models](docs/profiles-and-models.md).
 

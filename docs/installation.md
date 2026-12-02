@@ -37,7 +37,7 @@ The installer then makes both `.command` files executable, so double-clicking wo
 1. Removes the internet-zone mark that Windows puts on downloaded scripts (`Unblock-File`).
 2. Checks for Node.js 24 or newer. If `fnm` is installed, it loads the default Node version from it. If Node is still missing, it offers to run `winget install OpenJS.NodeJS.LTS`. If winget is missing or you decline, it stops and asks you to install Node.js from <https://nodejs.org>.
 3. Runs `scripts/setup.mjs` with your options.
-4. Offers to create a desktop shortcut `Pixelbench.lnk` that points to `Pixelbench.cmd`. It does not ask if the shortcut already exists or if you pass `--yes`.
+4. Offers to create a desktop shortcut `Pixelbench.lnk` with the Pixelbench icon (launching `Pixelbench.cmd` via `cmd.exe` so Explorer does not show an unknown-publisher warning). If a shortcut for this folder already exists, it updates it; it does not prompt if you pass `--yes`.
 
 On macOS, `install.command` does the equivalent of steps 1 and 2: it removes the download quarantine flag from the folder, finds Node.js 24 or newer (also through nvm, fnm or Homebrew), and offers `brew install node` if Homebrew is installed and Node.js is missing. It creates no desktop shortcut. Then it runs the same `scripts/setup.mjs` as on Windows.
 

@@ -10,7 +10,7 @@ Shortcuts work while no text field has focus. The same list is in the app under 
 | 2   | Edit image                   |
 | 3   | Inpaint area                 |
 | 4   | Extend image (outpaint)      |
-| 5   | Extras (generation data, upscale) |
+| 5   | Extras (generation data, restore, upscale, remove background) |
 
 ## File and history
 
