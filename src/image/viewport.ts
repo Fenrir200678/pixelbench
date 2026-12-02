@@ -55,8 +55,11 @@ export class Viewport {
   private cursor?: Point
   private animation?: number
   private readonly observer: ResizeObserver
+  private readonly themeObserver: MutationObserver
   private presentation: Presentation = { pan: false }
   private dragging = false
+  private hadBrushCursor = false
+  private theme?: CanvasTheme
   private checker?: CanvasPattern
   private checkerColors = ''
   private context: CanvasRenderingContext2D
@@ -68,10 +71,19 @@ export class Viewport {
     this.context = context2d(element)
     this.observer = new ResizeObserver(() => this.invalidate())
     this.observer.observe(element)
+    this.themeObserver = new MutationObserver(() => {
+      this.theme = undefined
+      this.invalidate()
+    })
+    this.themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'data-theme', 'style']
+    })
   }
 
   destroy() {
     this.observer.disconnect()
+    this.themeObserver.disconnect()
     if (this.animation !== undefined) cancelAnimationFrame(this.animation)
   }
 
@@ -146,17 +158,20 @@ export class Viewport {
   updateCursor(p?: Point) {
     this.cursor = p
     const handle = p && this.handle(p)
+    const { brush, pan } = this.presentation
+    const hasBrushCursor = Boolean(brush && !pan && !this.dragging && p && this.inside(p, brush.area))
     this.element.style.cursor =
-      this.presentation.pan || this.dragging
+      pan || this.dragging
         ? 'grab'
         : handle
           ? handle + '-resize'
           : p && this.canMoveBox(p)
             ? 'move'
-            : p && this.presentation.brush && this.inside(p, this.presentation.brush.area)
+            : hasBrushCursor
               ? 'none'
               : 'default'
-    this.invalidate()
+    if (hasBrushCursor || this.hadBrushCursor) this.invalidate()
+    this.hadBrushCursor = hasBrushCursor
   }
 
   invalidate() {
@@ -220,28 +235,27 @@ export class Viewport {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, c.clientWidth, c.clientHeight)
     if (!image) return
-    const theme = readTheme(c)
+    const theme = (this.theme ??= readTheme(c))
     const checker = this.checkerPattern(theme)
     const frame = !cropFrame && box ? box : image
     const start = this.screen(frame)
     ctx.fillStyle = checker
     ctx.fillRect(start.x, start.y, frame.w * this.scale, frame.h * this.scale)
-    this.drawImage(image, preview)
-    if (drawing) {
-      const { x, y, w, h } = drawing.area
-      const p = this.screen({ x: image.x + x, y: image.y + y })
-      ctx.save()
-      ctx.beginPath()
-      ctx.rect(start.x, start.y, frame.w * this.scale, frame.h * this.scale)
-      ctx.clip()
-      ctx.drawImage(drawing.surface, p.x, p.y, w * this.scale, h * this.scale)
-      ctx.restore()
-    }
     // Before/after shows the source in full, so switching is an instant flip instead of a split.
     if (original) {
-      ctx.fillStyle = checker
-      ctx.fillRect(start.x, start.y, frame.w * this.scale, frame.h * this.scale)
       this.drawImage(original)
+    } else {
+      this.drawImage(image, preview)
+      if (drawing) {
+        const { x, y, w, h } = drawing.area
+        const p = this.screen({ x: image.x + x, y: image.y + y })
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(start.x, start.y, frame.w * this.scale, frame.h * this.scale)
+        ctx.clip()
+        ctx.drawImage(drawing.surface, p.x, p.y, w * this.scale, h * this.scale)
+        ctx.restore()
+      }
     }
     if (mask && opacity) {
       const p = this.screen(image)

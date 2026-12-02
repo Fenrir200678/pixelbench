@@ -63,7 +63,7 @@ export function Workspace({
           <>
             <ResizeHandle label={t('Höhe der Konsole ändern')} />
             <Panel id="backend-panel" className="layout-panel" defaultSize="200px" minSize="84px" maxSize="50%">
-              <ConsolePanel open={open} />
+              <ConsolePanel />
             </Panel>
           </>
         )}
@@ -100,7 +100,7 @@ export function Workspace({
   )
 }
 
-function ConsolePanel({ open }: { open: boolean }) {
+function ConsolePanel() {
   const { t } = useTranslation()
   const formatTime = useFormatTime()
   const [entries, setEntries] = useState<Entry[]>([])
@@ -110,10 +110,17 @@ function ConsolePanel({ open }: { open: boolean }) {
   const follow = useRef(true)
 
   useEffect(() => {
-    if (!open) return
     let active = true
-    let timer: number | undefined
+    let timer = 0
+    let inFlight = false
+    const schedule = (delay: number) => {
+      window.clearTimeout(timer)
+      if (active && document.visibilityState !== 'hidden') timer = window.setTimeout(refresh, delay)
+    }
     async function refresh() {
+      if (inFlight || document.visibilityState === 'hidden') return
+      inFlight = true
+      let failed = false
       try {
         const { cursor, stream } = log.current
         const next = await api<Log>('/api/logs?after=' + cursor + '&stream=' + encodeURIComponent(stream))
@@ -127,31 +134,39 @@ function ConsolePanel({ open }: { open: boolean }) {
           setEntries((previous) => [...(stream === next.stream ? previous : []), ...next.entries].slice(-480))
         }
       } catch {
+        failed = true
         if (active) setOffline(true)
       } finally {
-        if (active) timer = window.setTimeout(refresh, 600)
+        inFlight = false
+        schedule(failed ? 2000 : 600)
       }
     }
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') window.clearTimeout(timer)
+      else void refresh()
+    }
+    document.addEventListener('visibilitychange', onVisibility)
     void refresh()
     return () => {
       active = false
       window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisibility)
     }
-  }, [open])
+  }, [])
 
   useLayoutEffect(() => {
-    if (open && list.current) {
+    if (list.current) {
       follow.current = true
       list.current.scrollTop = list.current.scrollHeight
     }
-  }, [open])
+  }, [])
 
   useLayoutEffect(() => {
-    if (open && follow.current && list.current) list.current.scrollTop = list.current.scrollHeight
-  }, [entries, open])
+    if (follow.current && list.current) list.current.scrollTop = list.current.scrollHeight
+  }, [entries])
 
   return (
-    <section id="console-panel" className="console-panel" aria-label={t('Backend-Konsole')} hidden={!open}>
+    <section id="console-panel" className="console-panel" aria-label={t('Backend-Konsole')}>
       <div className="console-heading">
         <h2>{t('Konsole')}</h2>
         <span id="console-status">

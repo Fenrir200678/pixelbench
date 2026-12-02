@@ -15,10 +15,12 @@ export function useBridge(notice: Notice) {
   const action = useRef<ServerAction>(undefined)
   const session = useRef<string>(undefined)
   const pending = useRef<Promise<Status | undefined>>(undefined)
+  const lastStatusJson = useRef<string>(undefined)
   const reloadingRef = useRef(false)
   const version = useRef(0)
 
   const markUnavailable = useCallback((state: 'starting' | 'error', message: string, label?: string) => {
+    lastStatusJson.current = undefined
     setOverrideLabel(label)
     setStatus((previous) => ({
       state,
@@ -38,7 +40,11 @@ export function useBridge(notice: Notice) {
         .then((next) => {
           if (version.current !== requested) return undefined
           setOverrideLabel(undefined)
-          setStatus(next)
+          const serialized = JSON.stringify(next)
+          if (serialized !== lastStatusJson.current) {
+            lastStatusJson.current = serialized
+            setStatus(next)
+          }
           return next
         })
         .catch(() => {

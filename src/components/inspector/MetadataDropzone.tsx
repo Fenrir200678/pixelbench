@@ -1,9 +1,7 @@
-import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../../ui/Icon.js'
 import { Button } from '../../ui/Button.js'
-
-const acceptedImages = 'image/png,image/jpeg,image/webp'
+import { useImageDrop } from './useImageDrop.js'
 
 // PNG Info drop field as in Forge: an image dropped here is only read and shown as a thumbnail.
 // The canvas keeps the open image until the image is sent to it.
@@ -19,32 +17,13 @@ export function MetadataDropzone({
   onClear: () => void
 }) {
   const { t } = useTranslation()
-  const input = useRef<HTMLInputElement>(null)
-  const [dragging, setDragging] = useState(false)
+  const drop = useImageDrop(onFile)
   return (
     <div
-      className={'metadata-drop' + (dragging ? ' dragging' : '') + (thumbnail ? ' filled' : '')}
-      onDragOver={(event) => {
-        if (!event.dataTransfer.types.includes('Files')) return
-        event.preventDefault()
-        // The canvas behind the inspector must not open the file as well.
-        event.stopPropagation()
-        event.dataTransfer.dropEffect = 'copy'
-        setDragging(true)
-      }}
-      onDragLeave={(event) => {
-        if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget))
-          setDragging(false)
-      }}
-      onDrop={(event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        setDragging(false)
-        const file = event.dataTransfer.files[0]
-        if (file) onFile(file)
-      }}
+      className={'metadata-drop' + (drop.dragging ? ' dragging' : '') + (thumbnail ? ' filled' : '')}
+      {...drop.dropProps}
     >
-      <button type="button" className="metadata-drop-target" onClick={() => input.current?.click()}>
+      <button type="button" className="metadata-drop-target" onClick={drop.pick}>
         {thumbnail ? (
           <img src={thumbnail} alt={fileName ?? ''} />
         ) : (
@@ -63,17 +42,7 @@ export function MetadataDropzone({
           onClick={onClear}
         />
       )}
-      <input
-        ref={input}
-        type="file"
-        accept={acceptedImages}
-        hidden
-        onChange={(event) => {
-          const file = event.target.files?.[0]
-          event.target.value = ''
-          if (file) onFile(file)
-        }}
-      />
+      {drop.fileInput}
     </div>
   )
 }

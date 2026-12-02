@@ -1,16 +1,14 @@
 import { useLayoutEffect, useRef } from 'react'
 import i18n, { type TFunction } from 'i18next'
 import { api } from '../api/client.js'
-import { controlCanvas, type ControlInput } from '../editor/controlnet.js'
 import { detailStage, type DetailBase } from '../editor/detailer.js'
 import { rememberGeneration } from '../editor/frameInfo.js'
-import { prepare, templateArea, type Request, type Variant } from '../editor/generation.js'
-import { upscaleMeasurement } from '../editor/geometry.js'
+import { prepare, type Request, type Variant } from '../editor/generation.js'
+import { backgroundStage, faceSwapStage, hiresJob, previewCanvas, sameRender } from '../editor/stages.js'
 import { scaledSize } from '../editor/upscale.js'
-import { cropSource, flattened, outpaintSource } from '../image/canvas.js'
 import { asBase64, frameFromRawResponse } from '../image/files.js'
 import type { Mask } from '../image/mask.js'
-import { maskIntersects, transparentMask } from '../image/pixels.js'
+import { maskIntersects } from '../image/pixels.js'
 import type { RunOutcome } from '../settings/notify.js'
 import { recordPrompt } from '../settings/promptHistory.js'
 import type { Profile } from '../types/api.js'
@@ -23,40 +21,10 @@ import type { Detailer } from './useDetailer.js'
 import type { FaceSwap } from './useFaceSwap.js'
 import { useMaskHelper } from './useMaskHelper.js'
 import { restorationStages, useRestoration } from './useRestoration.js'
-import { jobStage, useGeneration, type Stage } from './useGeneration.js'
+import { jobStage, useGeneration } from './useGeneration.js'
 import type { useVariants } from './useVariants.js'
 import type { Workflow } from './useWorkflow.js'
 import { useBackgroundRemoval } from './useBackgroundRemoval.js'
-
-// Whether a created variant came from the same render inputs. Models and parameters are compared by the keys the
-// workflow sets, because a finished job stores the values the server resolved.
-function sameRender(
-  variant: Variant,
-  inputs: Omit<Request, 'tool' | 'profile' | 'models'> & {
-    source?: Frame
-    profile: Profile
-    models: Record<string, string>
-  }
-) {
-  const request = variant.prepared.request
-  const same = (a?: object, b?: object) => JSON.stringify(a ?? []) === JSON.stringify(b ?? [])
-  return (
-    request.tool === 'create' &&
-    request.profile === inputs.profile.id &&
-    request.prompt === inputs.prompt &&
-    request.negative === inputs.negative &&
-    request.seed === inputs.seed &&
-    (request.variance ?? 0) === (inputs.variance ?? 0) &&
-    request.size[0] === inputs.size[0] &&
-    request.size[1] === inputs.size[1] &&
-    variant.prepared.source === inputs.source &&
-    (!inputs.source || request.strength === inputs.strength) &&
-    (request.colorMatch ?? 0) === (inputs.colorMatch ?? 0) &&
-    Object.entries(inputs.parameters).every(([key, value]) => request.parameters[key] === value) &&
-    Object.entries(inputs.models).every(([key, value]) => request.models?.[key] === value) &&
-    same(request.loras, inputs.loras?.length ? inputs.loras : undefined)
-  )
-}
 
 type Inputs = {
   tool: Tool
@@ -181,37 +149,19 @@ export function useEditorGeneration({
   }
 
   // A hires fix on an existing image: the variant's or the document's pixels, enlarged and re-rendered.
-  function hiresJob(
+  function buildHiresJob(
     source: Frame,
     request: Pick<Request, 'prompt' | 'negative' | 'seed' | 'parameters' | 'models' | 'loras' | 'controlnets'>,
     sourceProfile: Profile
   ) {
     const hires = workflow.hiresFor([source.w, source.h])
     if (!hires) return undefined
-    const size = upscaleMeasurement(source, hires.size)
     const parameters = workflow.hiresParameters(sourceProfile, request.parameters)
-    return prepare({
-      source,
-      crop: size.crop,
-      target: size.target,
-      size: size.effective,
-      edge: 0,
-      tool: 'upscale',
-      profile: sourceProfile,
-      prompt: request.prompt,
-      negative: request.negative,
-      seed: request.seed,
-      parameters,
-      models: request.models ?? {},
-      loras: request.loras,
-      // The render's ControlNet units. The server keeps those for the hires pass and enlarges their images.
-      controlnets: request.controlnets,
-      hires
-    })
+    return hiresJob({ source, request, profile: sourceProfile, hires, parameters })
   }
 
-  function runHires(...args: Parameters<typeof hiresJob>) {
-    const job = hiresJob(...args)
+  function runHires(...args: Parameters<typeof buildHiresJob>) {
+    const job = buildHiresJob(...args)
     if (job) void generation.run([jobStage(() => job)])
   }
 
@@ -290,32 +240,7 @@ export function useEditorGeneration({
     const source = detailSource
     const removal = background.profile
     if (!canRemoveBackground || !source || !removal) return
-    const crop = { x: 0, y: 0, w: source.w, h: source.h }
-    const inputs = {
-      source,
-      crop,
-      target: { ...crop, x: source.x, y: source.y },
-      size: [source.w, source.h] as [number, number],
-      edge: 0,
-      tool: 'upscale' as const,
-      profile: removal,
-      prompt: '',
-      negative: '',
-      seed: 0,
-      parameters: {},
-      models: background.models
-    }
-    const keepMask = background.keepMask
-    const cutOut = jobStage(() => prepare(inputs))
-    // As with the detailer masks, the variant's mask becomes the Inpaint mask when it is applied.
-    void generation.run([
-      async (runner, previous) => {
-        const variant = await cutOut(runner, previous)
-        const mask = variant && keepMask ? transparentMask(variant.frame.pixels) : undefined
-        if (variant && mask?.some(Boolean)) variant.mask = mask
-        return variant
-      }
-    ])
+    void generation.run([backgroundStage(source, removal, background.models, background.keepMask)])
   }
 
   // Photo restoration in Extras: repair with the Restore LoRA, then colorize, each a pass over the whole image.
@@ -326,34 +251,11 @@ export function useEditorGeneration({
     if (canRestore) void generation.run(restorationStages(restoration, detailSource))
   }
 
-  // Face swap on a fixed image or, after a render, on the run's last variant. The whole image keeps its size.
-  function faceSwapStage(source?: Frame): Stage {
-    return jobStage((previous) => {
-      const frame = source ?? previous?.frame
-      if (!frame || !faceSwap.profile || !faceSwap.face) return undefined
-      const crop = { x: 0, y: 0, w: frame.w, h: frame.h }
-      return prepare({
-        source: frame,
-        crop,
-        target: { ...crop, x: frame.x, y: frame.y },
-        size: [frame.w, frame.h],
-        edge: 0,
-        tool: 'upscale',
-        profile: faceSwap.profile,
-        prompt: '',
-        negative: '',
-        seed: 0,
-        parameters: faceSwap.parameters,
-        models: faceSwap.models,
-        references: [faceSwap.face.frame]
-      })
-    })
-  }
-  const swapStages = () => (faceSwap.active ? [faceSwapStage()] : [])
+  const swapStages = () => (faceSwap.active ? [faceSwapStage(faceSwap)] : [])
   const canFaceSwapImage = !jobBlocked && faceSwap.available && faceSwap.ready && Boolean(detailSource)
 
   function faceSwapImage() {
-    if (canFaceSwapImage && detailSource) void generation.run([faceSwapStage(detailSource)])
+    if (canFaceSwapImage && detailSource) void generation.run([faceSwapStage(faceSwap, detailSource)])
   }
 
   function quickUpscale() {
@@ -402,14 +304,14 @@ export function useEditorGeneration({
         hires && !controls.length
           ? [candidate, ...[...variants.items].reverse()].find((item) => item && sameRender(item, inputs))
           : undefined
-      const reuse = rendered && hiresJob(rendered.frame, rendered.prepared.request, profile)
+      const reuse = rendered && buildHiresJob(rendered.frame, rendered.prepared.request, profile)
       // The detailer follows the render and the hires fix, with the same prompt, seed and LoRAs.
       const detail = detailer.active ? detailStages(inputs) : []
       if (reuse) {
         void generation.run([jobStage(() => reuse), ...detail, ...swapStages()])
         return
       }
-      const upscale = jobStage((variant) => variant && hiresJob(variant.frame, variant.prepared.request, profile))
+      const upscale = jobStage((variant) => variant && buildHiresJob(variant.frame, variant.prepared.request, profile))
       void generation.run([jobStage(() => prepare(inputs)), ...(hires ? [upscale] : []), ...detail, ...swapStages()])
       return
     }
@@ -462,18 +364,6 @@ export function useEditorGeneration({
     ])
   }
 
-  // Preprocessor preview: the unit's control image, lined up as the next job would send it, through its preprocessor.
-  function previewCanvas(control: ControlInput) {
-    if (!measurement) return undefined
-    const { crop, target, effective: size } = measurement
-    const [w, h] = size
-    const source = create ? template : work?.image
-    const own = controlCanvas(control, { tool, source, crop, target, size })
-    if (own || !source) return own
-    if (create) return flattened(cropSource(source, templateArea(source, w, h)), w, h)
-    if (tool === 'outpaint') return flattened(outpaintSource(source, target), w, h)
-    return flattened(cropSource(source, crop), w, h)
-  }
   const canPreviewControl = !jobBlocked && Boolean(measurement)
   const latestControlNet = useRef(controlnet)
   useLayoutEffect(() => {
@@ -485,7 +375,7 @@ export function useEditorGeneration({
     const preprocessor = entry?.resolved.preprocessor
     const control = controlnet.unitInput(index, create && !template ? work?.image : undefined)
     if (!canPreviewControl || !entry || !preprocessor?.node || !measurement) return
-    const image = control && previewCanvas(control)
+    const image = control && previewCanvas({ control, tool, create, template, work, measurement })
     if (!image) {
       notice(entry.unit.source === 'image' ? 'Steuerbild fehlt.' : 'Zuerst ein Bild öffnen.')
       return

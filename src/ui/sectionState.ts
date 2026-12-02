@@ -45,5 +45,12 @@ export function useAnySectionOpen() {
 }
 
 export function setAllSections(open: boolean) {
-  for (const [id, fallback] of mounted) setSectionOpen(id, open, fallback)
+  let changed = false
+  for (const [id, fallback] of mounted) {
+    if (isOpen(id, fallback) === open) continue
+    state.set(id, open)
+    writeStorage(storageKey(id), open)
+    changed = true
+  }
+  if (changed) emit()
 }

@@ -59,37 +59,7 @@ const validControlNet = (value: SessionData['controlnet']) =>
       (entry.preview === undefined || (text(entry.preview.preprocessor) && text(entry.preview.frame)))
   )
 
-// The versioned manifest is read before any large assets are fetched or editor state is changed.
-export function validateSession(data: SessionData) {
-  if (!object(data)) throw invalidSession()
-  const {
-    workflow,
-    detailer,
-    background,
-    tools,
-    adjustments,
-    document,
-    variants,
-    frames,
-    references,
-    inspection,
-    controlnet
-  } = data
-  if (
-    !tool(data.tool) ||
-    !finite(data.opacity) ||
-    !bool(data.variantsCollapsed) ||
-    !object(workflow) ||
-    !object(detailer) ||
-    !object(background) ||
-    !object(tools) ||
-    !object(document) ||
-    !object(variants) ||
-    !object(frames) ||
-    !Array.isArray(references)
-  )
-    throw invalidSession()
-
+function validateWorkflow(workflow: SessionData['workflow']) {
   const { prefs, upscale, prompts, profileChoices, savedLoras, models, frameRatios } = workflow
   if (
     !object(prefs) ||
@@ -145,7 +115,14 @@ export function validateSession(data: SessionData) {
     })
   )
     throw invalidSession()
+}
 
+function validateToolsAndAdjustments(
+  detailer: SessionData['detailer'],
+  background: SessionData['background'],
+  tools: SessionData['tools'],
+  adjustments: SessionData['adjustments']
+) {
   if (
     !sameTypes(detailer, initialDetailer) ||
     !['yolo', 'sam3'].includes(detailer.method) ||
@@ -163,11 +140,10 @@ export function validateSession(data: SessionData) {
         )))
   )
     throw invalidSession()
+}
 
+function validateVariants(variants: SessionData['variants']) {
   if (
-    !text(document.fileName) ||
-    !metadata(document.info) ||
-    (document.created !== undefined && !bool(document.created)) ||
     !Array.isArray(variants.items) ||
     !Number.isInteger(variants.index) ||
     !bool(variants.compare) ||
@@ -202,7 +178,69 @@ export function validateSession(data: SessionData) {
         optional(text)(entry.prepared.source) &&
         optional(text)(entry.prepared.effectiveMask)
       )
-    }) ||
+    })
+  )
+    throw invalidSession()
+}
+
+function validateWork(work: SessionData['document']['work'], frames: SessionData['frames']) {
+  if (!work) return
+  const image = Object.hasOwn(frames, work.image) && frames[work.image]
+  const { margins, crop } = work
+  if (
+    !image ||
+    !text(work.start) ||
+    !object(margins) ||
+    ![margins.left, margins.right, margins.top, margins.bottom].every(margin) ||
+    (crop !== undefined &&
+      (!rect(crop) || crop.x < 0 || crop.y < 0 || crop.x + crop.w > image.w || crop.y + crop.h > image.h))
+  )
+    throw invalidSession()
+  if (work.drawing) {
+    const { w, h } = expandedRect(image, margins)
+    if (!validSize(w, h)) throw invalidSession()
+  }
+}
+
+// The versioned manifest is read before any large assets are fetched or editor state is changed.
+export function validateSession(data: SessionData) {
+  if (!object(data)) throw invalidSession()
+  const {
+    workflow,
+    detailer,
+    background,
+    tools,
+    adjustments,
+    document,
+    variants,
+    frames,
+    references,
+    inspection,
+    controlnet
+  } = data
+  if (
+    !tool(data.tool) ||
+    !finite(data.opacity) ||
+    !bool(data.variantsCollapsed) ||
+    !object(workflow) ||
+    !object(detailer) ||
+    !object(background) ||
+    !object(tools) ||
+    !object(document) ||
+    !object(variants) ||
+    !object(frames) ||
+    !Array.isArray(references)
+  )
+    throw invalidSession()
+
+  validateWorkflow(workflow)
+  validateToolsAndAdjustments(detailer, background, tools, adjustments)
+  validateVariants(variants)
+
+  if (
+    !text(document.fileName) ||
+    !metadata(document.info) ||
+    (document.created !== undefined && !bool(document.created)) ||
     !references.every((entry) => entry && text(entry.id) && text(entry.name) && text(entry.frame)) ||
     (controlnet !== undefined && !validControlNet(controlnet)) ||
     (inspection !== undefined &&
@@ -214,22 +252,5 @@ export function validateSession(data: SessionData) {
   )
     throw invalidSession()
 
-  const work = document.work
-  if (work) {
-    const image = Object.hasOwn(frames, work.image) && frames[work.image]
-    const { margins, crop } = work
-    if (
-      !image ||
-      !text(work.start) ||
-      !object(margins) ||
-      ![margins.left, margins.right, margins.top, margins.bottom].every(margin) ||
-      (crop !== undefined &&
-        (!rect(crop) || crop.x < 0 || crop.y < 0 || crop.x + crop.w > image.w || crop.y + crop.h > image.h))
-    )
-      throw invalidSession()
-    if (work.drawing) {
-      const { w, h } = expandedRect(image, margins)
-      if (!validSize(w, h)) throw invalidSession()
-    }
-  }
+  validateWork(document.work, frames)
 }

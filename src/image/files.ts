@@ -52,9 +52,13 @@ export async function exportImage(frame: Frame, format: ExportFormat, quality = 
       )
     })
   }
+  const payload =
+    frame.pixels.buffer instanceof ArrayBuffer
+      ? new Uint8Array(frame.pixels.buffer, frame.pixels.byteOffset, frame.pixels.byteLength)
+      : new Uint8ClampedArray(frame.pixels)
   const response = await fetch('/api/png/encode?w=' + frame.w + '&h=' + frame.h, {
     method: 'POST',
-    body: new Blob([new Uint8ClampedArray(frame.pixels)], { type: 'application/octet-stream' })
+    body: new Blob([payload], { type: 'application/octet-stream' })
   })
   if (!response.ok) throw new Error(await errorOf(response))
   return response.blob()

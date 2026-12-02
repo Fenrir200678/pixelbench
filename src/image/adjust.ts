@@ -238,8 +238,7 @@ function padLine(source: Float32Array, line: Line, base: number, radius: number,
   }
 }
 
-function convolve(source: Float32Array, line: Line, kernel: Float32Array) {
-  const result = new Float32Array(source)
+function convolve(source: Float32Array, target: Float32Array, line: Line, kernel: Float32Array) {
   const radius = (kernel.length - 1) / 2
   const buf = new Float32Array((line.length + radius * 2) * 3)
   for (let l = 0; l < line.count; l++) {
@@ -256,17 +255,15 @@ function convolve(source: Float32Array, line: Line, kernel: Float32Array) {
         b += weight * buf[p + 2]
       }
       const out = base + i * line.step
-      result[out] = r
-      result[out + 1] = g
-      result[out + 2] = b
+      target[out] = r
+      target[out + 1] = g
+      target[out + 2] = b
     }
   }
-  return result
 }
 
 // Box filter with a running sum, so its cost does not grow with the radius.
-function box(source: Float32Array, line: Line, radius: number) {
-  const result = new Float32Array(source)
+function box(source: Float32Array, target: Float32Array, line: Line, radius: number) {
   const size = radius * 2 + 1
   const buf = new Float32Array((line.length + radius * 2 + 1) * 3)
   for (let l = 0; l < line.count; l++) {
@@ -284,15 +281,14 @@ function box(source: Float32Array, line: Line, radius: number) {
       const out = base + i * line.step,
         add = (i + size) * 3,
         drop = i * 3
-      result[out] = r / size
-      result[out + 1] = g / size
-      result[out + 2] = b / size
+      target[out] = r / size
+      target[out + 1] = g / size
+      target[out + 2] = b / size
       r += buf[add] - buf[drop]
       g += buf[add + 1] - buf[drop + 1]
       b += buf[add + 2] - buf[drop + 2]
     }
   }
-  return result
 }
 
 // Radii of three box filters that together approximate a Gaussian of this sigma.
@@ -308,14 +304,22 @@ function boxRadii(sigma: number, passes = 3) {
 // Exact kernel for small sigmas, three box passes for large ones.
 function gaussianBlur(pixels: Uint8ClampedArray, w: number, h: number, sigma: number) {
   if (sigma <= 0) return new Uint8ClampedArray(pixels)
-  let data = Float32Array.from(pixels)
+  const a = Float32Array.from(pixels)
+  // Initialize b from a so alpha values stay preserved across ping-pong passes.
+  const b = new Float32Array(a)
+  const hLine = rows(w, h)
+  const vLine = columns(w, h)
   if (sigma <= 2) {
     const kernel = gaussianKernel(sigma)
-    data = convolve(convolve(data, rows(w, h), kernel), columns(w, h), kernel)
+    convolve(a, b, hLine, kernel)
+    convolve(b, a, vLine, kernel)
   } else {
-    for (const radius of boxRadii(sigma)) data = box(box(data, rows(w, h), radius), columns(w, h), radius)
+    for (const radius of boxRadii(sigma)) {
+      box(a, b, hLine, radius)
+      box(b, a, vLine, radius)
+    }
   }
-  return Uint8ClampedArray.from(data)
+  return Uint8ClampedArray.from(a)
 }
 
 /**

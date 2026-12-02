@@ -14,18 +14,32 @@ function useVram(enabled: boolean) {
     if (!enabled) return
     let stopped = false
     let timer = 0
-    const poll = async () => {
-      if (document.visibilityState !== 'hidden') {
-        const next = await api<Vram>('/api/vram').catch(() => unavailable)
-        if (stopped) return
-        setVram(next)
-      }
-      timer = window.setTimeout(poll, interval)
+    let inFlight = false
+    const schedule = () => {
+      window.clearTimeout(timer)
+      if (!stopped && document.visibilityState !== 'hidden') timer = window.setTimeout(poll, interval)
     }
+    const poll = async () => {
+      if (inFlight || document.visibilityState === 'hidden') return
+      inFlight = true
+      try {
+        const next = await api<Vram>('/api/vram').catch(() => unavailable)
+        if (!stopped) setVram(next)
+      } finally {
+        inFlight = false
+        schedule()
+      }
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') window.clearTimeout(timer)
+      else void poll()
+    }
+    document.addEventListener('visibilitychange', onVisibility)
     void poll()
     return () => {
       stopped = true
       window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisibility)
       setVram(unavailable)
     }
   }, [enabled])

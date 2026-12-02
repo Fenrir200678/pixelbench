@@ -52,10 +52,14 @@ export class PaintLayer {
 export function maskStroke(alpha: Uint8ClampedArray, w: number, h: number): Stroke {
   const surface = canvas(w, h)
   const data = new ImageData(w, h)
+  const d = data.data
   for (let i = 0; i < alpha.length; i++) {
     if (!alpha[i]) continue
     const p = i * 4
-    data.data.set([0xff, 0x76, 0x87, alpha[i]], p)
+    d[p] = 0xff
+    d[p + 1] = 0x76
+    d[p + 2] = 0x87
+    d[p + 3] = alpha[i]
   }
   surface.getContext('2d')!.putImageData(data, 0, 0)
   return { erase: false, size: 0, points: [], mask: surface }

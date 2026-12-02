@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react'
 import {
   detailerOverrides,
   detectorTarget,
@@ -6,24 +5,15 @@ import {
   type DetailerSettings,
   type Detector
 } from '../editor/detailer.js'
-import { readStorage, writeStorage } from '../helpers/storage.js'
 import type { Parameters, Profile, Status } from '../types/api.js'
 import type { Notice, Tool } from '../types/editor.js'
+import { usePersistedState } from './usePersistedState.js'
 
 const detailerKey = 'pixelbench-detailer-v1'
 
 // Detailer settings in Erstellen. It re-renders with the profile's image to image, so it needs img2img.
 export function useDetailer(tool: Tool, status: Status | undefined, profile: Profile | undefined, notice: Notice) {
-  const [settings, setSettings] = useState<DetailerSettings>(() => ({
-    ...initialDetailer,
-    ...readStorage<Partial<DetailerSettings>>(detailerKey, {})
-  }))
-  const stored = useRef(true)
-  useEffect(() => {
-    const ok = writeStorage(detailerKey, settings)
-    if (!ok && stored.current) notice('Einstellungen konnten in diesem Browser nicht gespeichert werden.')
-    stored.current = ok
-  }, [settings, notice])
+  const [settings, setSettings] = usePersistedState(detailerKey, initialDetailer, notice)
   const yoloModels = status?.yolo ?? []
   const checkpoint = status?.detectors?.[0]
   const model = yoloModels.find(({ name }) => name === settings.model) ?? yoloModels[0]

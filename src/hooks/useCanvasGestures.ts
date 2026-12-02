@@ -160,7 +160,14 @@ export function useCanvasGestures(viewRef: React.RefObject<Viewport | null>, opt
         dy = Math.round(point.y - action.start.y)
       const next = dragMargins(image, action.margins, action.handle, dx, dy, frameRatio, grid)
       const { w, h } = expandedRect(image, next)
-      if (validSize(w, h)) onMargins(next)
+      if (
+        validSize(w, h) &&
+        (next.left !== work.margins.left ||
+          next.right !== work.margins.right ||
+          next.top !== work.margins.top ||
+          next.bottom !== work.margins.bottom)
+      )
+        onMargins(next)
     }
   }
 

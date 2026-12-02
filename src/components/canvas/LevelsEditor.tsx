@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { KeyboardEvent, PointerEvent } from 'react'
+import { useMemo, type KeyboardEvent, type PointerEvent } from 'react'
 import { gammaLimits, neutralLevels, type Histogram, type LevelChannel, type Levels } from '../../image/adjust.js'
 import { clamp } from '../../image/pixels.js'
 import { Button } from '../../ui/Button.js'
@@ -98,6 +98,7 @@ type Props = {
 export function LevelsEditor({ channel, levels, counts, onChannel, onChange, onAuto }: Props) {
   const { t } = useTranslation()
   const { inBlack, inWhite, gamma, outBlack, outWhite } = levels
+  const path = useMemo(() => (counts ? histogramPath(counts[channel]) : undefined), [counts, channel])
   const set = (next: Partial<Levels>) => onChange({ ...levels, ...next })
   const span = inWhite - inBlack
   // The midtone handle sits where the curve reaches half brightness.
@@ -191,7 +192,7 @@ export function LevelsEditor({ channel, levels, counts, onChannel, onChange, onA
         role="img"
         aria-label={t('Histogramm')}
       >
-        {counts && <path d={histogramPath(counts[channel])} />}
+        {path && <path d={path} />}
       </svg>
       <Track label={t('Tonwertspreizung')} handles={input} />
       <div className="levels-values" aria-hidden="true">

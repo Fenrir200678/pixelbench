@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo } from 'react'
 import type { Hires, SuperResolution } from '../editor/generation.js'
 import { initialScale, scaledSize, type Scale } from '../editor/upscale.js'
-import { readStorage, writeStorage } from '../helpers/storage.js'
 import type { Parameters, Profile, Status } from '../types/api.js'
 import type { Notice, Tool } from '../types/editor.js'
+import { usePersistedState } from './usePersistedState.js'
 
 // engine: an upscale model (or Lanczos) or the generative Kandinsky ImageSR. The plain upscaler only.
 export type UpscaleEngine = 'model' | 'kandinsky'
@@ -42,24 +42,9 @@ export function useUpscaleSettings(
   status: Status | undefined,
   notice: Notice
 ) {
-  const [upscale, setUpscale] = useState(() => ({
-    ...initialUpscale,
-    ...readStorage<Partial<UpscaleSettings>>(upscaleKey, {})
-  }))
-  const [hires, setHires] = useState(() => ({ ...initialHires, ...readStorage<Partial<HiresSettings>>(hiresKey, {}) }))
+  const [upscale, setUpscale] = usePersistedState(upscaleKey, initialUpscale, notice)
+  const [hires, setHires] = usePersistedState(hiresKey, initialHires, notice)
   const sessionUpscale = useMemo(() => ({ upscale, hires }), [upscale, hires])
-  const storedUpscale = useRef(true)
-  useEffect(() => {
-    const ok = writeStorage(upscaleKey, upscale)
-    if (!ok && storedUpscale.current) notice('Einstellungen konnten in diesem Browser nicht gespeichert werden.')
-    storedUpscale.current = ok
-  }, [upscale, notice])
-  const storedHires = useRef(true)
-  useEffect(() => {
-    const ok = writeStorage(hiresKey, hires)
-    if (!ok && storedHires.current) notice('Einstellungen konnten in diesem Browser nicht gespeichert werden.')
-    storedHires.current = ok
-  }, [hires, notice])
   const upscalers = status?.upscalers ?? []
   const preferred = upscalers.find((file) => /ultrasharp/i.test(file)) ?? upscalers[0] ?? 'lanczos'
   const resolveUpscaler = (choice?: string) =>

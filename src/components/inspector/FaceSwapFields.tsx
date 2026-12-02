@@ -7,6 +7,7 @@ import { Button } from '../../ui/Button.js'
 import { CollapsibleSection } from '../../ui/CollapsibleSection.js'
 import { Combobox } from '../../ui/Combobox.js'
 import { NumberField } from '../../ui/NumberField.js'
+import { Segmented } from '../../ui/Segmented.js'
 import { Tabs } from '../../ui/Tabs.js'
 import { useLightbox } from '../../ui/useLightbox.js'
 import { ZoomThumbnail } from '../../ui/Thumbnail.js'
@@ -96,20 +97,17 @@ function SegmentRow<T extends string>({
   return (
     <div className="faceswap-row" title={title}>
       <span id={id + '-label'}>{label}</span>
-      <div className="segmented" role="group" aria-labelledby={id + '-label'}>
-        {choices.map((choice) => (
-          <button
-            key={choice.value}
-            id={id + '-' + choice.value}
-            type="button"
-            aria-pressed={value === choice.value}
-            title={choice.title && t(choice.title)}
-            onClick={() => onChange(choice.value)}
-          >
-            {t(choice.label)}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        id={id}
+        value={value}
+        labelledBy={id + '-label'}
+        options={choices.map((choice) => ({
+          value: choice.value,
+          label: t(choice.label),
+          title: choice.title && t(choice.title)
+        }))}
+        onChange={onChange}
+      />
     </div>
   )
 }

@@ -46,15 +46,21 @@ export async function saveSession(codec: SessionCodec, current: Workspace, previ
   const { upload } = (await start.json()) as { upload: string }
   const headers = { ...revision, 'X-Session-Upload': upload }
   try {
-    for (const [id, asset] of assets) {
-      if (!known.has(id)) {
-        await request(`${endpoint}/assets/${id}`, {
-          method: 'POST',
-          headers: { ...headers, 'Content-Type': 'application/octet-stream' },
-          body: asset.body()
-        })
-      }
-    }
+    const pending = [...assets].filter(([id]) => !known.has(id))
+    let nextIndex = 0
+    const workerCount = Math.min(4, pending.length)
+    await Promise.all(
+      Array.from({ length: workerCount }, async () => {
+        while (nextIndex < pending.length) {
+          const [id, asset] = pending[nextIndex++]
+          await request(`${endpoint}/assets/${id}`, {
+            method: 'POST',
+            headers: { ...headers, 'Content-Type': 'application/octet-stream' },
+            body: asset.body()
+          })
+        }
+      })
+    )
     const response = await request(endpoint, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },

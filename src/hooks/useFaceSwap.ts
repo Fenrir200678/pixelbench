@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { modelKey } from '../editor/models.js'
 import { messageOf } from '../helpers/async.js'
-import { readStorage, writeStorage } from '../helpers/storage.js'
 import { importImage } from '../image/files.js'
 import type { ModelChoices, Status } from '../types/api.js'
 import type { Notice, Tool } from '../types/editor.js'
 import type { Frame, ReferenceImage } from '../types/image.js'
+import { usePersistedState } from './usePersistedState.js'
 
 const storageKey = 'pixelbench-faceswap-v1'
 export const faceSwapProfileId = 'faceswap'
@@ -55,10 +55,7 @@ const restoreName = (file: string) => file.replace(/^.*[\\/]/, '').replace(/\.(p
 
 /** Face swap settings and the face image. The swap runs as its own job after a render or on the shown image. */
 export function useFaceSwap(tool: Tool, status: Status | undefined, notice: Notice) {
-  const [settings, setSettings] = useState<FaceSwapSettings>(() => ({
-    ...initialSettings,
-    ...readStorage<Partial<FaceSwapSettings>>(storageKey, {})
-  }))
+  const [settings, setSettings] = usePersistedState(storageKey, initialSettings, notice)
   const [face, setFace] = useState<ReferenceImage>()
   const loading = useRef(0)
   const profile = status?.profiles.find((item) => item.id === faceSwapProfileId)
@@ -85,12 +82,6 @@ export function useFaceSwap(tool: Tool, status: Status | undefined, notice: Noti
   function update(patch: Partial<FaceSwapSettings>) {
     setSettings((current) => ({ ...current, ...patch }))
   }
-  const stored = useRef(true)
-  useEffect(() => {
-    const ok = writeStorage(storageKey, settings)
-    if (!ok && stored.current) notice('Einstellungen konnten in diesem Browser nicht gespeichert werden.')
-    stored.current = ok
-  }, [settings, notice])
 
   async function load(file: File) {
     const current = ++loading.current

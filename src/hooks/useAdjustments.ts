@@ -93,7 +93,7 @@ export function useAdjustments({ work, mask, commit }: Options) {
         next = canvas(proxy.w, proxy.h)
         surfaces.current = [next, ...surfaces.current.filter((surface) => surface === rendered?.surface)]
       }
-      context2d(next).putImageData(new ImageData(new Uint8ClampedArray(adjusted.pixels), proxy.w, proxy.h), 0, 0)
+      context2d(next).putImageData(new ImageData(adjusted.pixels as ImageDataArray, proxy.w, proxy.h), 0, 0)
       setRendered({ surface: next, proxy, counts: histogram(adjusted.pixels) })
     })
     return () => cancelAnimationFrame(frame)

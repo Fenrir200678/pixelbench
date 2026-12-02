@@ -324,10 +324,21 @@ export function keepMainAreas(alpha: Uint8ClampedArray, w: number, h: number, sh
       const i = stack.pop()!
       size++
       const x = i % w
-      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
-        if (j < 0 || j >= alpha.length || !alpha[j] || labels[j]) continue
-        labels[j] = label
-        stack.push(j)
+      if (x > 0 && alpha[i - 1] && !labels[i - 1]) {
+        labels[i - 1] = label
+        stack.push(i - 1)
+      }
+      if (x < w - 1 && alpha[i + 1] && !labels[i + 1]) {
+        labels[i + 1] = label
+        stack.push(i + 1)
+      }
+      if (i >= w && alpha[i - w] && !labels[i - w]) {
+        labels[i - w] = label
+        stack.push(i - w)
+      }
+      if (i + w < alpha.length && alpha[i + w] && !labels[i + w]) {
+        labels[i + w] = label
+        stack.push(i + w)
       }
     }
     sizes.push(size)

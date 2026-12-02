@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { GenerationInfo, MetadataSource } from '../../metadata/index.js'
 import { CollapsibleSection } from '../../ui/CollapsibleSection.js'
@@ -63,6 +64,7 @@ export function MetadataFields({
   onOpen
 }: MetadataView) {
   const { t } = useTranslation()
+  const [rawOpen, setRawOpen] = useState(false)
   return (
     <CollapsibleSection
       id="image-metadata"
@@ -106,17 +108,18 @@ export function MetadataFields({
             </dl>
           )}
           <MetadataActions onSend={onSend} onOpen={onOpen} busy={busy} empty={!info.prompt && !info.fields.length} />
-          <details className="metadata-raw">
+          <details className="metadata-raw" onToggle={(event) => setRawOpen(event.currentTarget.open)}>
             <summary>{t('Rohdaten')}</summary>
-            {info.raw.map(({ key, value }) => (
-              <div key={key} className="metadata-text">
-                <div className="metadata-text-head">
-                  <span>{key}</span>
-                  <CopyButton text={value} label={t('{{key}} kopieren', { key })} />
+            {rawOpen &&
+              info.raw.map(({ key, value }) => (
+                <div key={key} className="metadata-text">
+                  <div className="metadata-text-head">
+                    <span>{key}</span>
+                    <CopyButton text={value} label={t('{{key}} kopieren', { key })} />
+                  </div>
+                  <pre>{readable(value)}</pre>
                 </div>
-                <pre>{readable(value)}</pre>
-              </div>
-            ))}
+              ))}
           </details>
         </div>
       )}

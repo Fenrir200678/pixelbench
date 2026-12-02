@@ -1,10 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { api } from '../api/client.js'
 import { samMasks } from '../editor/detailer.js'
 import { prepare } from '../editor/generation.js'
 import { growRange, type MaskMode, type MaskTarget } from '../editor/maskHelper.js'
 import { strokePoints } from '../editor/smartBrush.js'
-import { readStorage, writeStorage } from '../helpers/storage.js'
 import { frameFromRawResponse } from '../image/files.js'
 import { Mask, maskStroke } from '../image/mask.js'
 import { combineMask, invertMask, keepMainAreas, unionMask } from '../image/pixels.js'
@@ -13,6 +12,7 @@ import type { Notice, Work } from '../types/editor.js'
 import type { Frame, Stroke } from '../types/image.js'
 import type { useBackgroundRemoval } from './useBackgroundRemoval.js'
 import type { Runner, Stage } from './useGeneration.js'
+import { usePersistedState } from './usePersistedState.js'
 
 const storageKey = 'pixelbench-mask-helper-v1'
 // mode: how a found area joins the painted mask. grow: pixels added around it. terms: the last typed search.
@@ -34,10 +34,7 @@ type Inputs = {
 
 /** Mask helper in Inpaint: masks from SAM3 terms or BiRefNet's subject, joined with the painted mask. */
 export function useMaskHelper({ status, document, background, run, blocked, notice }: Inputs) {
-  const [settings, setSettings] = useState<MaskHelperSettings>(() => ({
-    ...initialSettings,
-    ...readStorage<Partial<MaskHelperSettings>>(storageKey, {})
-  }))
+  const [settings, setSettings] = usePersistedState(storageKey, initialSettings, notice)
   // The document can change while a job runs. The result goes onto the latest state of the same image.
   const latest = useRef(document)
   useLayoutEffect(() => {
@@ -46,13 +43,6 @@ export function useMaskHelper({ status, document, background, run, blocked, noti
   const checkpoint = status?.detectors?.[0]
   const growValue = Math.min(growRange[1], Math.max(growRange[0], Number(settings.grow) || 0))
   const work = document.work
-
-  const stored = useRef(true)
-  useEffect(() => {
-    const ok = writeStorage(storageKey, settings)
-    if (!ok && stored.current) notice('Einstellungen konnten in diesem Browser nicht gespeichert werden.')
-    stored.current = ok
-  }, [settings, notice])
 
   function update(patch: Partial<MaskHelperSettings>) {
     setSettings((current) => ({ ...current, ...patch }))

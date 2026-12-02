@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   allTypes,
   controlModelName,
@@ -14,12 +14,12 @@ import {
   type ControlUnit
 } from '../editor/controlnet.js'
 import { messageOf } from '../helpers/async.js'
-import { readStorage, writeStorage } from '../helpers/storage.js'
 import { importImage } from '../image/files.js'
 import type { ControlNetInfo } from '../metadata/settings.js'
 import type { Profile, Status } from '../types/api.js'
 import type { Notice, Tool } from '../types/editor.js'
 import type { Frame } from '../types/image.js'
+import { usePersistedState } from './usePersistedState.js'
 
 const storageKey = 'pixelbench-controlnet-v1'
 const emptyImages = (): ControlImages[] => Array.from({ length: unitCount }, () => ({}))
@@ -38,20 +38,11 @@ export function useControlNet(
   hasInput: boolean,
   notice: Notice
 ) {
-  const [settings, setSettings] = useState<ControlNetSettings>(() =>
-    restoreControlNet(readStorage<Partial<ControlNetSettings>>(storageKey, {}))
-  )
+  const [settings, setSettings] = usePersistedState<ControlNetSettings>(storageKey, restoreControlNet, notice)
   const [images, setImages] = useState<ControlImages[]>(emptyImages)
   const loading = useRef(Array.from({ length: unitCount }, () => 0))
   const options = controlOptions({ status: status?.controlnet, profile })
   const available = tool !== 'upscale' && Boolean(options.point && profile?.controlnetCatalog)
-
-  const stored = useRef(true)
-  useEffect(() => {
-    const ok = writeStorage(storageKey, settings)
-    if (!ok && stored.current) notice('Einstellungen konnten in diesem Browser nicht gespeichert werden.')
-    stored.current = ok
-  }, [settings, notice])
 
   // Builds on the latest settings, so two changes in one event both stay.
   function update(index: number, patch: Partial<ControlUnit>) {
