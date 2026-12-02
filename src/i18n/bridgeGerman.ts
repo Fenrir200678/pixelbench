@@ -185,5 +185,10 @@ export const bridgeGerman: Record<string, string> = {
   'Generation cancelled': 'Generierung abgebrochen',
   'Prompt suggestion ready': 'Promptvorschlag bereit',
   'Preview ready': 'Vorschau bereit',
-  'ComfyUI did not return a preview.': 'ComfyUI hat keine Vorschau geliefert.'
+  'ComfyUI did not return a preview.': 'ComfyUI hat keine Vorschau geliefert.',
+  Bridge: 'Brücke',
+  Balanced: 'Ausgewogen',
+  'Prefer VRAM': 'VRAM bevorzugen',
+  'Low memory': 'Speichersparend',
+  'Hires fix settings are missing.': 'Hires-Fix-Einstellungen fehlen.'
 }

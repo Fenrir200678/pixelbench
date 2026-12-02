@@ -196,7 +196,7 @@ async function fetchInspection(backend, config) {
         : []
   }
   for (const profile of result)
-    if (profile.id === 'upscale') profile.superResolutionCatalog = superResolution.models
+    if (profile.superResolution) profile.superResolutionCatalog = superResolution.models
   const loaderFiles = (node, key) =>
     options(inspectInput(info, node, key)).filter((name) => typeof name === 'string' && modelFile.test(name))
   const controlnet = inspectControlNet(

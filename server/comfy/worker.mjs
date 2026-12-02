@@ -44,7 +44,7 @@ export function createWorker(config, runtime, token = randomBytes(32).toString('
     if (worker.stopping) return
     worker.state = 'error'
     worker.details = error.message
-    log('Brücke', error.message)
+    log('Bridge', error.message)
     if (worker.child && worker.child.exitCode === null) worker.child.stdin.end()
   })
   return worker
@@ -120,7 +120,7 @@ export function createWorker(config, runtime, token = randomBytes(32).toString('
     await writeFile(join(dir, '.pixelbench'), 'Pixelbench worker v1', { flag: 'wx' })
     if (worker.stopping) return
     const memory = memoryModes[config.memory]
-    log('Brücke', 'Starting private ComfyUI · ' + [memory.name, ...(config.args ?? [])].join(' '))
+    log('Bridge', 'Starting private ComfyUI · ' + [memory.name, ...(config.args ?? [])].join(' '))
     const child = (worker.child = spawn(
       config.python,
       [
@@ -172,13 +172,13 @@ export function createWorker(config, runtime, token = randomBytes(32).toString('
       worker.state = 'error'
       worker.details ||= error.message
       worker.log += '\n' + error.message
-      log('Brücke', error.message)
+      log('Bridge', error.message)
     })
     child.once('close', (code) => {
       const crashed = worker.state === 'ready' && !worker.stopping
       worker.state = 'error'
       worker.details ||= 'The private ComfyUI process exited (' + code + ').'
-      log('Brücke', worker.stopping ? 'Private ComfyUI stopped' : worker.details)
+      log('Bridge', worker.stopping ? 'Private ComfyUI stopped' : worker.details)
       if (!worker.stopping && worker.log) console.error(worker.log)
       // Let the owner restart a worker that died after it was ready.
       if (crashed) worker.onCrash?.()
@@ -197,7 +197,7 @@ export function createWorker(config, runtime, token = randomBytes(32).toString('
         if (worker.stopping) return
         worker.stats = stats
         worker.state = 'ready'
-        log('Brücke', 'ComfyUI connected · ' + (worker.stats.devices?.[0]?.name ?? 'Unknown device'))
+        log('Bridge', 'ComfyUI connected · ' + (worker.stats.devices?.[0]?.name ?? 'Unknown device'))
         return
       } catch {
         await delay(500)
@@ -211,7 +211,7 @@ export function createWorker(config, runtime, token = randomBytes(32).toString('
       worker.state === 'error' &&
       /address already in use|10048|10013/i.test(worker.log)
     ) {
-      log('Brücke', 'The port was already in use; ComfyUI is starting on a new port.')
+      log('Bridge', 'The port was already in use; ComfyUI is starting on a new port.')
       Object.assign(worker, { state: 'starting', details: '', log: '', child: undefined })
       return start(false)
     }
@@ -275,5 +275,5 @@ async function sweepOnce(config, runtime, current) {
   if (failure === lastSweepFailure) return
   lastSweepFailure = failure
   console.error(failure)
-  log('Brücke', failure)
+  log('Bridge', failure)
 }

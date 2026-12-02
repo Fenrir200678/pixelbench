@@ -40,8 +40,8 @@ if ($result -eq [Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($path) 
 const encodedScript = Buffer.from(pickerScript, 'utf16le').toString('base64')
 const shells = ['pwsh.exe', 'powershell.exe']
 const filters = {
-  python: 'Python (python.exe)|python.exe;pythonw.exe|Programme (*.exe)|*.exe',
-  file: 'Alle Dateien (*.*)|*.*'
+  python: 'Python (python.exe)|python.exe;pythonw.exe|Programs (*.exe)|*.exe',
+  file: 'All files (*.*)|*.*'
 }
 // The macOS picker is a JavaScript for Automation script run by osascript. The dialog runs in osascript itself
 // (no System Events, so no extra Automation permission). Inputs are read from the environment, never from script text.

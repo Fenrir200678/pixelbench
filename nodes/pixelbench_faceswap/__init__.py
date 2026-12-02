@@ -3,12 +3,31 @@
 import os
 import re
 
+import comfy.model_management as model_management
 import folder_paths
 import numpy as np
 import torch
 
 from . import faces as engine
 from . import restore as restorer
+
+
+def _hook_unload():
+    """Releases cached ONNX Runtime and face-restore models when ComfyUI unloads all models (e.g. via /free)."""
+    unload_all = getattr(model_management, "unload_all_models", None)
+    if unload_all is None or getattr(unload_all, "_pixelbench_faceswap_hooked", False):
+        return
+
+    def wrapped_unload(*args, **kwargs):
+        engine.unload()
+        restorer.unload()
+        return unload_all(*args, **kwargs)
+
+    wrapped_unload._pixelbench_faceswap_hooked = True
+    model_management.unload_all_models = wrapped_unload
+
+
+_hook_unload()
 
 # Swap, detection and recognition models share one folder category. Pixelbench maps it to the
 # insightface and faceswap folders of the user's ComfyUI through its extra model paths.

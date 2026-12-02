@@ -334,7 +334,6 @@ export const english: Record<string, string> = {
   Wiederholen: 'Redo',
   'Wiederholen ({{mod}}+Umschalt+Z)': 'Redo ({{mod}}+Shift+Z)',
   '{{format}} exportieren': 'Export {{format}}',
-  Brücke: 'Bridge',
   Bildreferenzen: 'Image references',
   Startbild: 'Starting image',
   Quelle: 'Source',
@@ -589,7 +588,6 @@ export const english: Record<string, string> = {
   '0 verwendet die Schritte unter „Render“.': '0 uses the steps under Render.',
   'Ohne neuen Render: das geöffnete Bild hochskalieren und Details nachrendern':
     'Without a new render: upscale the open image and re-render details',
-  'Hires-Fix-Einstellungen fehlen.': 'Hires fix settings are missing.',
   'Mit Seed, Prompt und Profil dieser Variante hochskalieren und Details nachrendern':
     "Upscale with this variant's seed, prompt and profile and re-render details",
   'Hires-Fix {{factor}}×': 'Hires fix {{factor}}×',

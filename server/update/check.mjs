@@ -1,6 +1,6 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import semver from 'semver'
+import { readJsonSafe, writeAtomic } from '../app/storage.mjs'
 
 // PIXELBENCH_UPDATE_FEED points the check at another release list, for tests against a local server.
 export const feed =
@@ -39,12 +39,8 @@ export function pickRelease(releases, current, { prerelease = false } = {}) {
 
 const cacheFile = (runtime) => join(runtime, 'update', 'check.json')
 
-export async function readCheck(runtime) {
-  try {
-    return JSON.parse(await readFile(cacheFile(runtime), 'utf8'))
-  } catch {
-    return null
-  }
+export function readCheck(runtime) {
+  return readJsonSafe(cacheFile(runtime))
 }
 
 /** Asks GitHub for a newer release. A check from the last 24 hours with the same options is reused. */
@@ -69,7 +65,6 @@ export async function checkForUpdate({ runtime, current, prerelease, force = fal
     prerelease,
     release: pickRelease(await response.json(), current, { prerelease })
   }
-  await mkdir(join(runtime, 'update'), { recursive: true })
-  await writeFile(cacheFile(runtime), JSON.stringify(check, null, 2))
+  await writeAtomic(cacheFile(runtime), JSON.stringify(check, null, 2))
   return check
 }

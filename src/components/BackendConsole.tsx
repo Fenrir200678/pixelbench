@@ -8,7 +8,7 @@ import { bridgeLogMessage } from '../i18n/appMessages.js'
 import { Button } from '../ui/Button.js'
 import { ResizableLayout, ResizeHandle } from '../ui/ResizableLayout.js'
 
-type Entry = { id: number; at: number; source: 'ComfyUI' | 'Brücke'; line: string }
+type Entry = { id: number; at: number; source: 'ComfyUI' | 'Bridge'; line: string }
 type Log = { cursor: number; stream: string; entries: Entry[] }
 
 export function Workspace({
@@ -171,7 +171,7 @@ function ConsolePanel({ open }: { open: boolean }) {
             <span className="log-source" data-source={entry.source}>
               {t(entry.source)}
             </span>
-            <span>{entry.source === 'Brücke' ? bridgeLogMessage(entry.line) : entry.line}</span>
+            <span>{entry.source === 'Bridge' ? bridgeLogMessage(entry.line) : entry.line}</span>
           </div>
         ))}
       </div>

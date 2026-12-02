@@ -20,9 +20,9 @@ export const categories = [
   'diffusers'
 ]
 export const memoryModes = {
-  balanced: { name: 'Ausgewogen', flags: ['--cache-classic'] },
-  vram: { name: 'VRAM bevorzugen', flags: ['--cache-classic', '--highvram'] },
-  low: { name: 'Speichersparend', flags: ['--cache-none'] }
+  balanced: { name: 'Balanced', flags: ['--cache-classic'] },
+  vram: { name: 'Prefer VRAM', flags: ['--cache-classic', '--highvram'] },
+  low: { name: 'Low memory', flags: ['--cache-none'] }
 }
 // Live sampling previews, sent per job as ComfyUI's preview_method. TAESD needs decoders in a vae_approx folder.
 export const previewMethods = { off: 'none', fast: 'latent2rgb', taesd: 'taesd' }

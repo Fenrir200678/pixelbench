@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -166,4 +166,21 @@ test('favorites can be toggled, survive re-recording and limit trimming, and per
   const restarted = await serve(runtime)
   t.after(() => restarted.close())
   assert.deepEqual(await restarted.get(), state)
+})
+
+test('no-op clear, remove and unchanged settings do not write to disk', async (t) => {
+  const { runtime, server } = await setup(t)
+  const file = join(runtime, 'prompt-history.json')
+  await server.call('clear')
+  await server.call('remove', { id: '00000000-0000-0000-0000-000000000000' })
+  await server.call('settings', { enabled: true, limit: 100 })
+  await assert.rejects(stat(file), { code: 'ENOENT' })
+
+  const state = await server.record('kept')
+  const past = new Date('2020-01-01T00:00:00Z')
+  await utimes(file, past, past)
+  await server.call('remove', { id: '00000000-0000-0000-0000-000000000000' })
+  await server.call('settings', { enabled: true, limit: 100 })
+  assert.equal((await stat(file)).mtimeMs, past.getTime())
+  assert.deepEqual(await server.get(), state)
 })

@@ -207,7 +207,7 @@ export function buildGraph(profile, data, jobId) {
       graph.scale.inputs.crop = 'center'
     } else hires = hiresSettings(profile, data.hires, size, source)
   }
-  const qwenFunEdit = data.tool === 'edit' && profile.id === 'qwen21-turbo-fun'
+  const qwenFunEdit = data.tool === 'edit' && profile.funControlNet
   if (qwenFunEdit) {
     const patch = graph.patch.inputs
     delete patch.inpaint_image
@@ -218,7 +218,7 @@ export function buildGraph(profile, data, jobId) {
     delete graph.source
     delete graph.latent
   }
-  if ((data.tool === 'inpaint' || data.tool === 'outpaint') && profile.id === 'qwen21-turbo-fun') {
+  if ((data.tool === 'inpaint' || data.tool === 'outpaint') && profile.funControlNet) {
     // No edit reference: Qwen 2.1 would hold on to what the reference shows inside the mask and read the prompt as a
     // vague edit, so a replacement barely changes. Outpaint inputs also contain filler pixels. The masked ControlNet
     // input carries the surroundings.

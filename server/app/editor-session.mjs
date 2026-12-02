@@ -1,11 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
-import { mkdir, open, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, open, readFile, readdir, rename, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { createGzip } from 'node:zlib'
 import { json, readJson, reject } from './http.mjs'
+import { createQueue, writeAtomic } from './storage.mjs'
 
 const endpoint = '/api/editor-session'
 const idPattern = '[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}'
@@ -55,7 +56,7 @@ export function createEditorSession(runtime, origin) {
   let settings = { limitMB: defaultLimitMB, clearedRevision: undefined }
   let snapshot = empty()
   let initializing
-  let pending = Promise.resolve()
+  const serialize = createQueue()
   let batch
   const byteLimit = () => settings.limitMB * 1_000_000
   const diskSize = async (path) => (await stat(path).catch(ifMissing))?.size ?? 0
@@ -127,8 +128,7 @@ export function createEditorSession(runtime, origin) {
   }
 
   async function storeSettings(next) {
-    await writeFile(settingsFile + '.next', JSON.stringify(next), { mode: 0o600, flush: true })
-    await rename(settingsFile + '.next', settingsFile)
+    await writeAtomic(settingsFile, JSON.stringify(next), { mode: 0o600, flush: true })
     settings = next
   }
 
@@ -208,8 +208,7 @@ export function createEditorSession(runtime, origin) {
     const bytes = await Promise.all(Object.keys(next.assets).map((id) => diskSize(assetPath(id))))
     if (bytes.some((size) => size === 0)) reject('A required session asset is missing.', 409)
     if (totalBytes(bytes) + Buffer.byteLength(encoded) > byteLimit()) tooLarge()
-    await writeFile(manifest + '.next', encoded, { mode: 0o600, flush: true })
-    await rename(manifest + '.next', manifest)
+    await writeAtomic(manifest, encoded, { mode: 0o600, flush: true })
     snapshot = next
     batch = undefined
     await prune(next.assets).catch(() => {})
@@ -254,12 +253,6 @@ export function createEditorSession(runtime, origin) {
     } finally {
       await file.close()
     }
-  }
-
-  function serialize(run) {
-    const operation = pending.then(run)
-    pending = operation.catch(() => {})
-    return operation
   }
 
   return async function handleEditorSession(req, res, url) {

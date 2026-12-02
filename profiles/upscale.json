@@ -3,6 +3,7 @@
   "name": "Nur Upscaler",
   "short": "Upscaler",
   "tools": ["upscale"],
+  "superResolution": true,
   "source": "https://github.com/comfyanonymous/ComfyUI/blob/master/comfy_extras/nodes_upscale_model.py",
   "notes": "Vergrößert mit einem Upscale-Modell (ESRGAN und verwandte) und skaliert per Lanczos auf die Zielgröße. Ohne Diffusionsmodell und ohne Prompt.",
   "workflow": "upscale.json",

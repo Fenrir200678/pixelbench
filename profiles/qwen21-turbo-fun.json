@@ -140,6 +140,7 @@
     "images.image_2"
   ],
   "negative": true,
+  "funControlNet": true,
   "fixed": {
     "Steps": "8 · aus der Sigma-Kurve",
     "Scheduler": "Feste Sigma-Kurve der Turbo-Vorlage",

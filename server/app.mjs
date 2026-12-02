@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defaults, validateAddress, validateConfig, createWorker, stopWorker, sweepWorkers, request } from './comfy.mjs'
@@ -13,6 +13,7 @@ import { createSession, expireSessions, handleSession, touchSession } from './ap
 import { createEditorSession } from './app/editor-session.mjs'
 import { createPromptHistory } from './app/prompt-history.mjs'
 import { checkPath, pickPath } from './app/paths.mjs'
+import { createQueue, writeAtomic } from './app/storage.mjs'
 import { createUpdates } from './app/update.mjs'
 import { sendYoloModel, yoloModels } from './app/yolo.mjs'
 import { clearStaging } from './update/download.mjs'
@@ -32,7 +33,7 @@ let external
 let config = defaults
 let changing = true
 let backendChange
-let configWrite = Promise.resolve()
+const serializeConfig = createQueue()
 let closing = false
 let setupError = ''
 const instance = randomUUID()
@@ -135,7 +136,7 @@ async function restartBackend() {
     created.onCrash = () => scheduleRecovery(created)
   } else {
     external = { address: config.address, owned: false }
-    log('Brücke', 'External connection configured · ' + config.address)
+    log('Bridge', 'External connection configured · ' + config.address)
   }
 }
 
@@ -149,11 +150,11 @@ function scheduleRecovery(crashed) {
     while (recoveries.length && now - recoveries[0] > 5 * 60_000) recoveries.shift()
     if (recoveries.length >= 3) {
       crashed.details += ' Automatic restart abandoned after 3 attempts in 5 minutes. Restart in Settings.'
-      log('Brücke', 'Automatic restart abandoned')
+      log('Bridge', 'Automatic restart abandoned')
       return
     }
     recoveries.push(now)
-    log('Brücke', 'Restarting private ComfyUI · attempt ' + recoveries.length + ' of 3')
+    log('Bridge', 'Restarting private ComfyUI · attempt ' + recoveries.length + ' of 3')
     setupError = ''
     crashed.details += ' Restarting (attempt ' + recoveries.length + ' of 3) …'
     void changeBackend(restartBackend).catch((error) => {
@@ -174,6 +175,11 @@ async function changeBackend(change) {
 }
 
 const getBackend = () => ({ worker, config, changing, closing })
+
+// Host-affecting and persistent-storage mutations require the app's own Origin.
+const requireSameOrigin = (req) => {
+  if (req.headers.origin !== origin) reject('This action requires a same-origin request.', 403)
+}
 
 const server = createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store')
@@ -198,7 +204,7 @@ const server = createServer(async (req, res) => {
     if (path === '/api/server') {
       if (req.method === 'GET') return json(res, 200, { instance })
       if (req.method === 'POST') {
-        if (req.headers.origin !== origin) reject('This action requires a same-origin request.', 403)
+        requireSameOrigin(req)
         const data = await readJson(req, 1024)
         const action = data?.action
         if (action !== 'shutdown' && action !== 'restart') reject('Unknown server action.')
@@ -245,27 +251,23 @@ const server = createServer(async (req, res) => {
       return json(res, 200, { results: await Promise.all(data.items.map(checkPath)) })
     }
     if (req.method === 'POST' && path === '/api/paths/pick') {
-      // The picker opens a window on the desktop, so only this app's own page may ask for it.
-      if (req.headers.origin !== origin) reject('This action requires a same-origin request.', 403)
+      requireSameOrigin(req)
       const data = await readJson(req, 4096)
       return json(res, 200, { path: await pickPath(data ?? {}) })
     }
     if (req.method === 'POST' && path === '/api/config') {
+      requireSameOrigin(req)
       const input = await readJson(req, 65536)
       const next = await badInput(() => validateConfig(input))
       if (closing || changing || active) reject('Wait for the current job or backend startup to finish.', 409)
       // Previews are sent with each job, so changing only them needs no ComfyUI restart.
       const backendChanged =
         JSON.stringify({ ...next, previews: undefined }) !== JSON.stringify({ ...config, previews: undefined })
-      const store = () => {
-        const run = configWrite.then(async () => {
-          await writeFile(settings + '.next', JSON.stringify(next, null, 2))
-          await rename(settings + '.next', settings)
+      const store = () =>
+        serializeConfig(async () => {
+          await writeAtomic(settings, JSON.stringify(next, null, 2))
           config = next
         })
-        configWrite = run.catch(() => {})
-        return run
-      }
       if (!backendChanged) {
         await store()
         return json(res, 200, config)
@@ -278,6 +280,7 @@ const server = createServer(async (req, res) => {
       return json(res, 200, config)
     }
     if (req.method === 'POST' && path === '/api/restart') {
+      requireSameOrigin(req)
       if (changing || active) reject('Wait for the current job or backend startup to finish.', 409)
       setupError = ''
       await changeBackend(restartBackend)
@@ -312,7 +315,7 @@ const server = createServer(async (req, res) => {
 
 server.listen(port, '127.0.0.1', () => {
   console.log('Pixelbench · ' + origin)
-  log('Brücke', 'Pixelbench ready · ' + origin)
+  log('Bridge', 'Pixelbench ready · ' + origin)
   void changeBackend(async () => {
     await mkdir(runtime, { recursive: true })
     await clearStaging(runtime).catch(() => {})

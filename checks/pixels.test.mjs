@@ -13,7 +13,7 @@ import {
   placeOriginal,
   replaceRegion
 } from '../src/image/pixels.ts'
-import { decode, encode } from '../server/png.mjs'
+import { decode, decodeAsync, encode, encodeAsync } from '../server/png.mjs'
 
 test('generation size snaps to grid without writing back into the document', () => {
   const r = { grid: 64, min: 256, max: 1536, area: 2359296, target: 1024 }
@@ -132,4 +132,19 @@ test('outpainting respects asymmetric margins and changes only selected transiti
   output = blend(placeOriginal(frame, target), patch, target.w, region, outpaintMask(frame, target, 0))
   assert.equal(get(3, 2), 91)
   assert.equal(get(2, 2), 245)
+})
+
+test('async PNG worker round-trips both small pooled and larger unpooled buffers', async () => {
+  for (const [width, height] of [
+    [4, 4],
+    [128, 128]
+  ]) {
+    const rgba = Buffer.allocUnsafe(width * height * 4)
+    for (let i = 0; i < rgba.length; i++) rgba[i] = (i * 31) % 256
+    const encoded = await encodeAsync(width, height, rgba)
+    const decoded = await decodeAsync(encoded)
+    assert.equal(decoded.width, width)
+    assert.equal(decoded.height, height)
+    assert.deepEqual(decoded.data, rgba)
+  }
 })

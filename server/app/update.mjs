@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
-import { readFile, stat } from 'node:fs/promises'
+import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { checkForUpdate, readCheck } from '../update/check.mjs'
 import { stageRelease } from '../update/download.mjs'
 import { json, readJson, reject } from './http.mjs'
+import { readJsonSafe } from './storage.mjs'
 
 /**
  * The in-app update: GET /api/update reports the state, POST /api/update/check asks GitHub for a newer release
@@ -18,18 +19,10 @@ export function createUpdates({ root, runtime }) {
   )
   let installing = false
 
-  async function readResult() {
-    try {
-      return JSON.parse(await readFile(join(runtime, 'update', 'result.json'), 'utf8'))
-    } catch {
-      return null
-    }
-  }
-
   async function status() {
     const check = await readCheck(runtime)
     const fresh = check?.current === current
-    const result = await readResult()
+    const result = await readJsonSafe(join(runtime, 'update', 'result.json'))
     return {
       version: current,
       mode: (await git) ? 'git' : 'release',

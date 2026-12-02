@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { json, readJson, reject } from './http.mjs'
+import { createQueue, writeAtomic } from './storage.mjs'
 
 const endpoint = '/api/prompt-history'
 const actions = ['record', 'remove', 'restore', 'clear', 'settings', 'favorite']
@@ -59,7 +60,8 @@ function parse(raw) {
 export function createPromptHistory(runtime, origin) {
   const file = join(runtime, 'prompt-history.json')
   let state
-  let pending = Promise.resolve()
+  // One write at a time, so quick deletions and recordings never overwrite each other.
+  const serialize = createQueue()
 
   async function load() {
     if (state) return state
@@ -70,18 +72,9 @@ export function createPromptHistory(runtime, origin) {
   }
 
   async function store(next) {
-    await mkdir(runtime, { recursive: true })
-    await writeFile(file + '.next', JSON.stringify({ version: 1, ...next }), { mode: 0o600, flush: true })
-    await rename(file + '.next', file)
+    await writeAtomic(file, JSON.stringify({ version: 1, ...next }), { mode: 0o600, flush: true })
     state = next
     return next
-  }
-
-  // One write at a time, so quick deletions and recordings never overwrite each other.
-  function serialize(run) {
-    const operation = pending.then(run)
-    pending = operation.catch(() => {})
-    return operation
   }
 
   function record(current, input) {
@@ -129,17 +122,19 @@ export function createPromptHistory(runtime, origin) {
     const limit = input?.limit ?? current.limit
     if (typeof enabled !== 'boolean') reject('Invalid prompt history setting.')
     if (!validLimit(limit)) reject(`The prompt history limit must be between ${limitRange.min} and ${limitRange.max}.`)
-    return { enabled, limit, entries: trim(current.entries, limit) }
+    const entries = trim(current.entries, limit)
+    if (enabled === current.enabled && limit === current.limit && entries === current.entries) return current
+    return { enabled, limit, entries }
   }
 
-  async function change(action, input) {
-    const current = await load()
+  function change(current, action, input) {
     if (action === 'record') return record(current, input)
     if (action === 'restore') return restore(current, input)
     if (action === 'favorite') return favorite(current, input)
     if (action === 'settings') return settings(current, input)
-    if (action === 'clear') return { ...current, entries: [] }
-    return { ...current, entries: current.entries.filter((entry) => entry.id !== input?.id) }
+    if (action === 'clear') return current.entries.length ? { ...current, entries: [] } : current
+    const entries = current.entries.filter((entry) => entry.id !== input?.id)
+    return entries.length === current.entries.length ? current : { ...current, entries }
   }
 
   return async function handlePromptHistory(req, res, url) {
@@ -156,7 +151,7 @@ export function createPromptHistory(runtime, origin) {
       200,
       await serialize(async () => {
         const current = await load()
-        const next = await change(action, input)
+        const next = change(current, action, input)
         return next === current ? current : store(next)
       })
     )

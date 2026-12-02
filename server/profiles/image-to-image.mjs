@@ -232,7 +232,7 @@ export function checkCover(source, size) {
 export function hiresSettings(profile, hires, size, source) {
   if (!profile.img2img || !profile.tools.includes('upscale'))
     throw new Error('This profile does not support a hires fix.')
-  if (!hires || typeof hires !== 'object') throw new Error('Hires-Fix-Einstellungen fehlen.')
+  if (!hires || typeof hires !== 'object') throw new Error('Hires fix settings are missing.')
   if (hires.upscaler !== 'lanczos' && !profile.upscalerCatalog?.includes(hires.upscaler))
     throw new Error('Upscale model is not available in the loader · ' + hires.upscaler)
   const { strength } = hires

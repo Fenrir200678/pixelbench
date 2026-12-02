@@ -685,7 +685,7 @@ test('external ComfyUI is inspected without mutation, unavailable jobs are block
     assert.deepEqual(turbo.catalog['unet.unet_name'], ['Image\\local.safetensors'])
     const logs = await (await fetch(base + '/api/logs')).json()
     assert.ok(
-      logs.entries.some((entry) => entry.source === 'Brücke' && /External connection configured/.test(entry.line))
+      logs.entries.some((entry) => entry.source === 'Bridge' && /External connection configured/.test(entry.line))
     )
     const updated = await (await fetch(base + '/api/logs?stream=' + logs.stream + '&after=' + logs.cursor)).json()
     assert.deepEqual(updated.entries, [])
@@ -714,6 +714,23 @@ test('external ComfyUI is inspected without mutation, unavailable jobs are block
       })
     assert.equal((await control('shutdown')).status, 403)
     assert.equal((await control('shutdown', 'http://127.0.0.1:1')).status, 403)
+    for (const path of ['/api/config', '/api/restart']) {
+      assert.equal(
+        (await fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }))
+          .status,
+        403
+      )
+      assert.equal(
+        (
+          await fetch(base + path, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Origin: 'http://127.0.0.1:1' },
+            body: '{}'
+          })
+        ).status,
+        403
+      )
+    }
     const original = (await (await fetch(base + '/api/server')).json()).instance
     const restarting = await control('restart', base)
     assert.equal(restarting.status, 202)

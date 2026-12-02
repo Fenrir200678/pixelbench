@@ -57,14 +57,14 @@ function resetClosedCache(worker) {
   if (worker.keepModels) return worker.cacheReset
   worker.modelLoaders = undefined
   worker.cacheReset = post(worker, '/free', { free_memory: true, unload_models: true }).then(
-    () => log('Brücke', 'Marked the previous session’s ComfyUI cache for release'),
-    (error) => log('Brücke', 'Could not release the ComfyUI cache · ' + error.message)
+    () => log('Bridge', 'Marked the previous session’s ComfyUI cache for release'),
+    (error) => log('Bridge', 'Could not release the ComfyUI cache · ' + error.message)
   )
   return worker.cacheReset
 }
 
 function jobLog(job, message) {
-  log('Brücke', job.id.slice(0, 8) + ' · ' + message)
+  log('Bridge', job.id.slice(0, 8) + ' · ' + message)
 }
 export function pruneJobs() {
   for (const job of jobs.values()) {
