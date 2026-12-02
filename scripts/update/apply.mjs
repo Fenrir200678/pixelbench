@@ -16,8 +16,8 @@ const exists = (path) =>
 export function safePath(path) {
   if (typeof path !== 'string' || !path || isAbsolute(path) || /^[a-z]:/i.test(path)) return false
   const parts = normalize(path).split(/[\\/]/)
-  if (parts.includes('..') || parts.includes('')) return false
-  return !protectedRoots.includes(parts[0].toLowerCase()) && parts[0] !== manifestName
+  if (parts.includes('.') || parts.includes('..') || parts.includes('')) return false
+  return !protectedRoots.includes(parts[0].toLowerCase()) && parts[0].toLowerCase() !== manifestName
 }
 
 export async function readManifest(folder) {

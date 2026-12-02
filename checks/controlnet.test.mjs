@@ -153,6 +153,7 @@ test('ControlNet units are validated', () => {
   assert.throws(run([unit({ start: 0.7, end: 0.5 })]), /timestep/)
   assert.throws(run([unit({ a: 999 })]), /low_threshold/)
   assert.throws(run([unit({ resolution: 10 })]), /resolution/)
+  assert.throws(run([unit({ resolution: undefined })]), /resolution/)
   assert.throws(run([unit({ hires: 'later' })]), /hires/)
   const plain = profileFor('flux2-klein-9b-t2i', [])
   assert.throws(run([unit()], plain), /does not support/)
@@ -201,4 +202,10 @@ test('the preprocessor preview builds a small graph', () => {
   assert.deepEqual(graph.preview.inputs.images, ['preprocess', 0])
   assert.equal(files[0].name, 'image.png')
   assert.throws(() => preprocessGraph({ image: png, preprocessor: 'none' }, 'job', allPreprocessors), /nothing/)
+  for (const size of [[], [512], [512, 512, 512]]) {
+    assert.throws(
+      () => preprocessGraph({ image: png, preprocessor: 'canny', pixelPerfect: true, size }, 'job', allPreprocessors),
+      /Invalid preview size/
+    )
+  }
 })

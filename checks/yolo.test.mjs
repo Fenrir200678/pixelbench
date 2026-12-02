@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { PassThrough } from 'node:stream'
 import { bestPerClass, boxMask, decodeYolo, letterbox } from '../src/image/yolo.ts'
-import { yoloModels } from '../server/app/yolo.mjs'
+import { sendYoloModel, yoloModels } from '../server/app/yolo.mjs'
 
 // A raw [1, 4 + classes, anchors] output, channel-major like Ultralytics' YOLOv8 and YOLO11 exports.
 function raw(anchors, classes) {
@@ -72,12 +73,26 @@ test('YOLO models are listed with their labels and odd files are skipped', async
     await writeFile(join(folder, 'face.json'), JSON.stringify({ labels: ['face'] }))
     await writeFile(join(folder, 'coco.onnx'), '')
     await writeFile(join(folder, 'coco.json'), '{ broken')
+    await writeFile(join(folder, 'upper.ONNX'), 'onnx-bytes')
     await writeFile(join(folder, '.hidden.onnx'), '')
     await writeFile(join(folder, 'notes.txt'), '')
     assert.deepEqual(await yoloModels(runtime), [
       { name: 'coco', labels: [] },
-      { name: 'face', labels: ['face'] }
+      { name: 'face', labels: ['face'] },
+      { name: 'upper', labels: [] }
     ])
+    const chunks = []
+    let status
+    const res = Object.assign(new PassThrough(), {
+      writeHead(code) {
+        status = code
+      }
+    })
+    res.on('data', (chunk) => chunks.push(chunk))
+    await sendYoloModel(res, runtime, 'upper')
+    assert.equal(status, 200)
+    assert.equal(Buffer.concat(chunks).toString('utf8'), 'onnx-bytes')
+    await assert.rejects(() => sendYoloModel(new PassThrough(), runtime, 'missing'), { status: 404 })
     assert.deepEqual(await yoloModels(join(runtime, 'missing')), [])
   } finally {
     await rm(runtime, { recursive: true, force: true })

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { pickRelease } from '../server/update/check.mjs'
+import { pickRelease, readCheck } from '../server/update/check.mjs'
 import { applyRelease, safePath } from '../scripts/update/apply.mjs'
 
 const digest = 'sha256:' + 'a'.repeat(64)
@@ -73,6 +73,8 @@ test('manifest paths must stay inside the folder and away from user data', () =>
     'node_modules/a',
     '.git/HEAD',
     'release.json',
+    'Release.json',
+    '.',
     ''
   ])
     assert.ok(!safePath(path), path)
@@ -144,4 +146,11 @@ test('a manifest with an unsafe path is refused before anything changes', () =>
       /Unsafe path/
     )
     assert.equal(await read(join(target, 'server/app.mjs')), 'old')
+  }))
+
+test('readCheck returns null when check.json is corrupted', () =>
+  scratch(async (dir) => {
+    await mkdir(join(dir, 'update'), { recursive: true })
+    await writeFile(join(dir, 'update', 'check.json'), '{ broken')
+    assert.equal(await readCheck(dir), null)
   }))

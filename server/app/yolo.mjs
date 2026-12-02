@@ -35,7 +35,11 @@ export async function yoloModels(runtime) {
 
 export async function sendYoloModel(res, runtime, name) {
   if (!modelName.test(name)) reject('Invalid model name.')
-  const path = join(folderOf(runtime), name + '.onnx')
+  const folder = folderOf(runtime)
+  const expected = name.toLowerCase() + '.onnx'
+  const match = (await readdir(folder).catch(() => [])).find((file) => file.toLowerCase() === expected)
+  if (!match) reject('Model not found.', 404)
+  const path = join(folder, match)
   const { size } = await stat(path)
   res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': size })
   await pipeline(createReadStream(path), res)

@@ -273,7 +273,7 @@ export function createEditorSession(runtime, origin) {
     })
     await initializing
     if (req.method === 'GET') {
-      if (id) return download(req, res, id)
+      if (id) return serialize(() => download(req, res, id))
       if (path !== endpoint) reject('Unsupported session request.', 405)
       if (url.searchParams.has('summary')) return serialize(async () => json(res, 200, await summary()))
       if (snapshot.damaged) reject('The saved editor session is unreadable or uses a newer format.', 422)

@@ -40,7 +40,11 @@ export function pickRelease(releases, current, { prerelease = false } = {}) {
 const cacheFile = (runtime) => join(runtime, 'update', 'check.json')
 
 export async function readCheck(runtime) {
-  return JSON.parse(await readFile(cacheFile(runtime), 'utf8').catch(() => 'null'))
+  try {
+    return JSON.parse(await readFile(cacheFile(runtime), 'utf8'))
+  } catch {
+    return null
+  }
 }
 
 /** Asks GitHub for a newer release. A check from the last 24 hours with the same options is reused. */

@@ -32,6 +32,7 @@ let external
 let config = defaults
 let changing = true
 let backendChange
+let configWrite = Promise.resolve()
 let closing = false
 let setupError = ''
 const instance = randomUUID()
@@ -256,10 +257,14 @@ const server = createServer(async (req, res) => {
       // Previews are sent with each job, so changing only them needs no ComfyUI restart.
       const backendChanged =
         JSON.stringify({ ...next, previews: undefined }) !== JSON.stringify({ ...config, previews: undefined })
-      const store = async () => {
-        await writeFile(settings + '.next', JSON.stringify(next, null, 2))
-        await rename(settings + '.next', settings)
-        config = next
+      const store = () => {
+        const run = configWrite.then(async () => {
+          await writeFile(settings + '.next', JSON.stringify(next, null, 2))
+          await rename(settings + '.next', settings)
+          config = next
+        })
+        configWrite = run.catch(() => {})
+        return run
       }
       if (!backendChanged) {
         await store()

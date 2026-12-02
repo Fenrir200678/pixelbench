@@ -168,6 +168,9 @@ export function createWorker(config, runtime, token = randomBytes(32).toString('
     ))
     child.stdin.on('error', () => {})
     child.on('error', (error) => {
+      worker.spawnFailed = true
+      worker.state = 'error'
+      worker.details ||= error.message
       worker.log += '\n' + error.message
       log('Brücke', error.message)
     })
@@ -223,11 +226,11 @@ export async function stopWorker(worker) {
     await worker.ready
     return
   }
-  if (worker.child.exitCode !== null || worker.child.signalCode !== null) return
+  if (worker.spawnFailed || worker.child.exitCode !== null || worker.child.signalCode !== null) return
   const exited = once(worker.child, 'close').catch(() => {})
   worker.child.stdin.end()
   const kill = setTimeout(() => worker.child.kill(), 2000)
-  await exited
+  await Promise.race([exited, delay(7000)])
   clearTimeout(kill)
 }
 

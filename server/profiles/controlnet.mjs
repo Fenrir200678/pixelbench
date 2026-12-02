@@ -60,7 +60,11 @@ function preprocessorSettings(unit, preprocessors, label) {
   if (unit.pixelPerfect !== undefined && typeof unit.pixelPerfect !== 'boolean')
     throw new Error(label + ' · invalid Pixel Perfect value.')
   const resolution = preprocessor.resolution && !unit.pixelPerfect ? unit.resolution : undefined
-  if (resolution !== undefined && !(Number.isInteger(resolution) && resolution >= 64 && resolution <= 4096))
+  if (
+    preprocessor.resolution &&
+    !unit.pixelPerfect &&
+    !(Number.isInteger(resolution) && resolution >= 64 && resolution <= 4096)
+  )
     throw new Error(label + ' · invalid preprocessor resolution.')
   const sliders = {}
   for (const key of ['a', 'b']) {
@@ -178,7 +182,7 @@ export function preprocessGraph(data, jobId, preprocessors) {
   const [width, height] = pngDimensions(data.image)
   if (!width || !height || width > 8192 || height > 8192) throw new Error('Invalid PNG.')
   const size = Array.isArray(data.size) ? data.size : [width, height]
-  if (!size.every((value) => Number.isInteger(value) && value >= 64 && value <= 8192))
+  if (size.length !== 2 || !size.every((value) => Number.isInteger(value) && value >= 64 && value <= 8192))
     throw new Error('Invalid preview size.')
   const seed = Number.isSafeInteger(data.seed) && data.seed >= 0 ? data.seed : 0
   const graph = { image: { class_type: 'LoadImage', inputs: { image: jobId + '/image.png' } } }

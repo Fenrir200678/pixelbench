@@ -1,4 +1,4 @@
-import { readFile, readdir, unlink } from 'node:fs/promises'
+import { readFile, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 
 export async function collectPreview(worker, output) {
@@ -23,5 +23,7 @@ export async function previewNames(worker) {
 
 export async function clearPreviews(worker, existing) {
   const names = await previewNames(worker)
-  await Promise.all(names.filter((name) => !existing.has(name)).map((name) => unlink(join(worker.dir, 'temp', name))))
+  await Promise.all(
+    names.filter((name) => !existing.has(name)).map((name) => rm(join(worker.dir, 'temp', name), { force: true }))
+  )
 }

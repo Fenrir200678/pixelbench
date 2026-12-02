@@ -253,12 +253,16 @@ async function execute(worker, config, job, data, refine) {
     while (true) {
       if (Date.now() - submittedAt > (refine ? 120_000 : 30 * 60 * 1000)) throw new Error('The ComfyUI job timed out.')
       let history
+      let queue
       try {
         if (job.cancel && !cancellationSent) {
           const cancellation = await (await post(worker, '/api/jobs/' + job.id + '/cancel', {})).json()
           cancellationSent = cancellation.cancelled === true
         }
         history = (await (await request(worker, '/history/' + job.id)).json())[job.id]
+        if (!history && (job.cancel || job.stage === 'queued')) {
+          queue = await (await request(worker, '/queue')).json()
+        }
         missing = 0
       } catch (error) {
         if (++missing >= 3) throw new Error('Connection to ComfyUI lost. ' + error.message, { cause: error })
@@ -291,8 +295,7 @@ async function execute(worker, config, job, data, refine) {
         } else result = await collectPreview(worker, history.outputs?.preview?.images?.[0])
         break
       }
-      if (job.cancel || job.stage === 'queued') {
-        const queue = await (await request(worker, '/queue')).json()
+      if (queue) {
         const running = queue.queue_running.some((row) => row[1] === job.id)
         const queued = queue.queue_pending.some((row) => row[1] === job.id)
         if (running && !job.cancel) update(job, 'running', 'Workflow running', 0.06)

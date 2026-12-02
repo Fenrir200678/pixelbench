@@ -102,7 +102,9 @@ export async function handleSession(req, res, url, getBackend) {
     return json(res, 200, publicJob(job))
   }
   // Detection jobs hold one mask per object, addressed by index.
-  const image = Array.isArray(job.result) ? job.result[Number(url.searchParams.get('index') ?? '-')] : job.result
+  const rawIndex = url.searchParams.get('index')
+  const index = rawIndex !== null && /^\d+$/.test(rawIndex) ? Number(rawIndex) : NaN
+  const image = Array.isArray(job.result) ? job.result[index] : job.result
   if (req.method === 'GET' && command === 'image' && Buffer.isBuffer(image)) {
     if (url.searchParams.get('raw') === '1') {
       const png = await badInput(() => decodeAsync(image))

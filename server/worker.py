@@ -113,7 +113,8 @@ def allow_annotator_downloads():
         print("Pixelbench: preprocessor downloads unavailable ·", error, flush=True)
         return
     download = util.hf_hub_download
-    guard = threading.Lock()
+    guard = threading.RLock()
+    depth = 0
 
     def set_offline(value):
         flag = "1" if value else "0"
@@ -124,14 +125,22 @@ def allow_annotator_downloads():
         if hub is not None and hasattr(hub, "_is_offline_mode"):
             hub._is_offline_mode = value
 
-    def online(*args, **kwargs):
+    def run_online(fn, *args, **kwargs):
+        nonlocal depth
         with guard:
-            set_offline(False)
+            if depth == 0:
+                set_offline(False)
+            depth += 1
             try:
-                print("Pixelbench: downloading preprocessor weights ·", kwargs.get("filename"), flush=True)
-                return download(*args, **kwargs)
+                return fn(*args, **kwargs)
             finally:
-                set_offline(True)
+                depth -= 1
+                if depth == 0:
+                    set_offline(True)
+
+    def online(*args, **kwargs):
+        print("Pixelbench: downloading preprocessor weights ·", kwargs.get("filename"), flush=True)
+        return run_online(download, *args, **kwargs)
 
     util.hf_hub_download = online
 
@@ -149,13 +158,8 @@ def allow_annotator_downloads():
 
         def make_wrapper(fn, label):
             def wrapped(*args, **kwargs):
-                with guard:
-                    set_offline(False)
-                    try:
-                        print("Pixelbench: loading preprocessor ·", label, flush=True)
-                        return fn(*args, **kwargs)
-                    finally:
-                        set_offline(True)
+                print("Pixelbench: loading preprocessor ·", label, flush=True)
+                return run_online(fn, *args, **kwargs)
 
             return wrapped
 

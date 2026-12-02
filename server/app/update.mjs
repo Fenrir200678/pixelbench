@@ -18,10 +18,18 @@ export function createUpdates({ root, runtime }) {
   )
   let installing = false
 
+  async function readResult() {
+    try {
+      return JSON.parse(await readFile(join(runtime, 'update', 'result.json'), 'utf8'))
+    } catch {
+      return null
+    }
+  }
+
   async function status() {
     const check = await readCheck(runtime)
     const fresh = check?.current === current
-    const result = JSON.parse(await readFile(join(runtime, 'update', 'result.json'), 'utf8').catch(() => 'null'))
+    const result = await readResult()
     return {
       version: current,
       mode: (await git) ? 'git' : 'release',
@@ -41,15 +49,16 @@ export function createUpdates({ root, runtime }) {
   }
 
   async function download(data) {
-    if (await git) reject('A git checkout updates with git pull and the installer.', 409)
     if (installing) reject('An update is already being installed.', 409)
-    const release = (await status()).release
-    if (!release || release.version !== data?.version) reject('This update is no longer offered. Check again.', 409)
     installing = true
     try {
+      if (await git) reject('A git checkout updates with git pull and the installer.', 409)
+      const release = (await status()).release
+      if (!release || release.version !== data?.version) reject('This update is no longer offered. Check again.', 409)
       await stageRelease(runtime, release)
     } catch (error) {
       installing = false
+      if (error.status) throw error
       reject('Could not download the update · ' + error.message, 502)
     }
   }

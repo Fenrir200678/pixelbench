@@ -25,7 +25,15 @@ export async function stageRelease(runtime, release) {
     const response = await fetch(release.download.url, { signal: AbortSignal.timeout(10 * 60_000) })
     if (!response.ok) throw new Error('Download failed: HTTP ' + response.status)
     if (Number(response.headers.get('content-length')) > maxSize) throw new Error('The download is too large.')
-    const data = Buffer.from(await response.arrayBuffer())
+    if (!response.body) throw new Error('Download failed: empty response.')
+    const chunks = []
+    let total = 0
+    for await (const chunk of response.body) {
+      total += chunk.length
+      if (total > maxSize) throw new Error('The download is too large.')
+      chunks.push(chunk)
+    }
+    const data = Buffer.concat(chunks, total)
     const sha256 = createHash('sha256').update(data).digest('hex')
     if (sha256 !== release.download.sha256) throw new Error('The download is damaged: its checksum does not match.')
     const archive = join(downloads, 'pixelbench.zip')
