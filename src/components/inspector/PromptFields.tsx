@@ -73,8 +73,9 @@ export function PromptFields({
   const [active, setActive] = useState(0)
   const [dragging, setDragging] = useState(false)
   const [dropTarget, setDropTarget] = useState<string>()
-  /** Reference count before the last removal; the notice shows until a reference is added again. */
-  const [removedFrom, setRemovedFrom] = useState(0)
+  /** Reference count before the last removal for this image; the notice shows until a reference is added again. */
+  const [removed, setRemoved] = useState<{ count: number; image?: Frame }>({ count: 0 })
+  const removedFrom = removed.image === image ? removed.count : 0
   const [proposal, setProposal] = useState<{ original: string; text: string; image?: Frame }>()
   const historyEnabled = usePromptHistory()?.enabled === true
   const currentProposal = proposal?.original === value && proposal.image === image ? proposal.text : undefined
@@ -381,7 +382,7 @@ export function PromptFields({
                       icon="close"
                       aria-label={t('Referenzbild entfernen') + ` <image${i + 1}>`}
                       onClick={() => {
-                        setRemovedFrom(references.length)
+                        setRemoved({ count: references.length, image })
                         onRemove(item.id)
                       }}
                     />

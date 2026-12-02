@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   detailerOverrides,
   detectorTarget,
@@ -18,6 +18,12 @@ export function useDetailer(tool: Tool, status: Status | undefined, profile: Pro
     ...initialDetailer,
     ...readStorage<Partial<DetailerSettings>>(detailerKey, {})
   }))
+  const stored = useRef(true)
+  useEffect(() => {
+    const ok = writeStorage(detailerKey, settings)
+    if (!ok && stored.current) notice('Einstellungen konnten in diesem Browser nicht gespeichert werden.')
+    stored.current = ok
+  }, [settings, notice])
   const yoloModels = status?.yolo ?? []
   const checkpoint = status?.detectors?.[0]
   const model = yoloModels.find(({ name }) => name === settings.model) ?? yoloModels[0]
@@ -53,9 +59,7 @@ export function useDetailer(tool: Tool, status: Status | undefined, profile: Pro
       return { ...parameters, ...detailerOverrides(settings, item) }
     },
     update(patch: Partial<DetailerSettings>) {
-      const next = { ...settings, ...patch }
-      setSettings(next)
-      if (!writeStorage(detailerKey, next)) notice('Einstellungen konnten in diesem Browser nicht gespeichert werden.')
+      setSettings((current) => ({ ...current, ...patch }))
     }
   }
 }

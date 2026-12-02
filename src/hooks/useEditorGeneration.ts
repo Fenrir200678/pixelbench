@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import i18n, { type TFunction } from 'i18next'
 import { api } from '../api/client.js'
 import { controlCanvas, type ControlInput } from '../editor/controlnet.js'
@@ -474,6 +475,10 @@ export function useEditorGeneration({
     return flattened(cropSource(source, crop), w, h)
   }
   const canPreviewControl = !jobBlocked && Boolean(measurement)
+  const latestControlNet = useRef(controlnet)
+  useLayoutEffect(() => {
+    latestControlNet.current = controlnet
+  })
 
   function previewControl(index: number) {
     const entry = controlnet.units[index]
@@ -486,12 +491,15 @@ export function useEditorGeneration({
       return
     }
     const { a, b, pixelPerfect, resolution } = control.settings
+    const expectedSource = entry.unit.source
+    const expectedImageId = entry.images.image?.id
+    const expectedPreprocessorId = preprocessor.id
     void generation.run([
       async (runner) => {
         const done = await runner.job({
           tool: 'preprocess',
           image: await asBase64(image),
-          preprocessor: preprocessor.id,
+          preprocessor: expectedPreprocessorId,
           pixelPerfect,
           resolution,
           a,
@@ -501,7 +509,15 @@ export function useEditorGeneration({
         if (!done) return undefined
         try {
           const frame = await frameFromRawResponse(await fetch(done.path + '/image?raw=1'))
-          controlnet.setPreview(index, { frame, preprocessor: preprocessor.id })
+          const current = latestControlNet.current.units[index]
+          if (
+            current &&
+            current.unit.source === expectedSource &&
+            current.images.image?.id === expectedImageId &&
+            current.resolved.preprocessor?.id === expectedPreprocessorId
+          ) {
+            latestControlNet.current.setPreview(index, { frame, preprocessor: expectedPreprocessorId })
+          }
         } finally {
           await api(done.path + '/release', {}).catch(() => {})
         }

@@ -239,7 +239,10 @@ export function createSessionCodec() {
           ...prepared,
           request,
           source: await frame(prepared.source),
-          effectiveMask: prepared.effectiveMask === undefined ? undefined : await pixels(prepared.effectiveMask)
+          effectiveMask:
+            prepared.effectiveMask === undefined
+              ? undefined
+              : await pixels(prepared.effectiveMask, prepared.crop.w * prepared.crop.h)
         }
       }
     }

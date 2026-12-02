@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { modelKey } from '../editor/models.js'
 import { readStorage, writeStorage } from '../helpers/storage.js'
 import type { Status } from '../types/api.js'
@@ -23,10 +23,15 @@ export function useBackgroundRemoval(status: Status | undefined, notice: Notice)
   // Any file in the loader works. The recommended file comes first when nothing was chosen.
   const model = files.includes(settings.model) ? settings.model : (profile?.selected[key] ?? files[0])
 
+  const stored = useRef(true)
+  useEffect(() => {
+    const ok = writeStorage(storageKey, settings)
+    if (!ok && stored.current) notice('Einstellungen konnten in diesem Browser nicht gespeichert werden.')
+    stored.current = ok
+  }, [settings, notice])
+
   function update(patch: Partial<BackgroundSettings>) {
-    const next = { ...settings, ...patch }
-    setSettings(next)
-    if (!writeStorage(storageKey, next)) notice('Einstellungen konnten in diesem Browser nicht gespeichert werden.')
+    setSettings((current) => ({ ...current, ...patch }))
   }
 
   return {

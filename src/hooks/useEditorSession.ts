@@ -161,11 +161,13 @@ export function useEditorSession(inputs: Inputs) {
       setFailure(undefined)
       notice('Session wiederhergestellt.', true)
     } catch (error) {
+      if (error instanceof ApiError && error.status === 412)
+        setSlot((current) => (current ? { ...current, owned: false } : current))
       const message =
         error instanceof ApiError && error.status === 412
           ? 'Die Session wurde in einem anderen Tab geändert.'
           : 'Session konnte nicht wiederhergestellt werden. Der aktuelle Arbeitsstand bleibt erhalten.'
-      setFailure({ message, changes })
+      setFailure({ message, changes: latest.current.changes })
       notice(message)
     } finally {
       busy.current = false

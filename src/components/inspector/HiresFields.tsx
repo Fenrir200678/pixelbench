@@ -26,7 +26,7 @@ export function HiresFields({
   canApply: boolean
   onApply: () => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [tab, setTab] = useState<HiresTab>('basic')
   const { hires, upscalers, profile, measurement, hiresSize } = workflow
   const on = hires.on
@@ -38,7 +38,7 @@ export function HiresFields({
       : workflow.hiresLarge && profile
         ? t('Über {{max}} px oder {{mp}} MP braucht {{profile}} ohne Kacheln viel VRAM und Zeit.', {
             max: profile.sizes.max,
-            mp: String(Math.round(profile.sizes.area / 1e5) / 10).replace('.', ','),
+            mp: (Math.round(profile.sizes.area / 1e5) / 10).toLocaleString(i18n.language),
             profile: profile.short
           })
         : undefined

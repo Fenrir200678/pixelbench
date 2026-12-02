@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Hires, SuperResolution } from '../editor/generation.js'
 import { initialScale, scaledSize, type Scale } from '../editor/upscale.js'
 import { readStorage, writeStorage } from '../helpers/storage.js'
@@ -48,6 +48,18 @@ export function useUpscaleSettings(
   }))
   const [hires, setHires] = useState(() => ({ ...initialHires, ...readStorage<Partial<HiresSettings>>(hiresKey, {}) }))
   const sessionUpscale = useMemo(() => ({ upscale, hires }), [upscale, hires])
+  const storedUpscale = useRef(true)
+  useEffect(() => {
+    const ok = writeStorage(upscaleKey, upscale)
+    if (!ok && storedUpscale.current) notice('Einstellungen konnten in diesem Browser nicht gespeichert werden.')
+    storedUpscale.current = ok
+  }, [upscale, notice])
+  const storedHires = useRef(true)
+  useEffect(() => {
+    const ok = writeStorage(hiresKey, hires)
+    if (!ok && storedHires.current) notice('Einstellungen konnten in diesem Browser nicht gespeichert werden.')
+    storedHires.current = ok
+  }, [hires, notice])
   const upscalers = status?.upscalers ?? []
   const preferred = upscalers.find((file) => /ultrasharp/i.test(file)) ?? upscalers[0] ?? 'lanczos'
   const resolveUpscaler = (choice?: string) =>
@@ -110,14 +122,10 @@ export function useUpscaleSettings(
       return next
     },
     updateUpscale(patch: Partial<UpscaleSettings>) {
-      const next = { ...upscale, ...patch }
-      setUpscale(next)
-      if (!writeStorage(upscaleKey, next)) notice('Einstellungen konnten in diesem Browser nicht gespeichert werden.')
+      setUpscale((current) => ({ ...current, ...patch }))
     },
     updateHires(patch: Partial<HiresSettings>) {
-      const next = { ...hires, ...patch }
-      setHires(next)
-      if (!writeStorage(hiresKey, next)) notice('Einstellungen konnten in diesem Browser nicht gespeichert werden.')
+      setHires((current) => ({ ...current, ...patch }))
     }
   }
 }

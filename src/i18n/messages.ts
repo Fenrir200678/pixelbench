@@ -653,6 +653,7 @@ export const english: Record<string, string> = {
   'Profilstandard gespeichert.': 'Profile default saved.',
   'Bitte eine PNG-, JPEG- oder WebP-Datei öffnen.': 'Please open a PNG, JPEG or WebP file.',
   'Das Bild überschreitet 8192 px pro Seite oder 24 MP.': 'The image exceeds 8192 px per side or 24 MP.',
+  'Ungültige Bilddaten.': 'Invalid image data.',
   'PNG konnte nicht erzeugt werden.': 'Could not create PNG.',
   Schließen: 'Close',
   ' (Schieberegler)': ' (slider)',

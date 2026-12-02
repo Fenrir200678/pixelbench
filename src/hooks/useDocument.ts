@@ -199,12 +199,13 @@ export function useDocument(notice: Notice, activeTool: RefObject<Tool>) {
   // Turns a created image into the document. An open document stays in the undo history.
   // strokes: an initial mask, such as the detailer segmentation.
   function adopt(frame: Frame, strokes: Stroke[] = []) {
+    importVersion.current++
+    setImporting(false)
     const next = { image: frame, start: frame, strokes, margins: emptyMargins() }
     if (work) {
       dispatch({ type: 'commit', work: next, mask: maskFor(next) })
       return
     }
-    importVersion.current++
     dispatch({ type: 'open', work: next, mask: maskFor(next), fileName: 'pixelbench.png', saved: false })
   }
 

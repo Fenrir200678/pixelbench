@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api } from '../api/client.js'
 import { samMasks } from '../editor/detailer.js'
 import { prepare } from '../editor/generation.js'
@@ -47,10 +47,15 @@ export function useMaskHelper({ status, document, background, run, blocked, noti
   const growValue = Math.min(growRange[1], Math.max(growRange[0], Number(settings.grow) || 0))
   const work = document.work
 
+  const stored = useRef(true)
+  useEffect(() => {
+    const ok = writeStorage(storageKey, settings)
+    if (!ok && stored.current) notice('Einstellungen konnten in diesem Browser nicht gespeichert werden.')
+    stored.current = ok
+  }, [settings, notice])
+
   function update(patch: Partial<MaskHelperSettings>) {
-    const next = { ...settings, ...patch }
-    setSettings(next)
-    if (!writeStorage(storageKey, next)) notice('Einstellungen konnten in diesem Browser nicht gespeichert werden.')
+    setSettings((current) => ({ ...current, ...patch }))
   }
 
   // Writes a mask as one painted stroke, so the brush and eraser keep working on it and undo restores the last one.
@@ -113,7 +118,8 @@ export function useMaskHelper({ status, document, background, run, blocked, noti
   function mask(target: MaskTarget) {
     const image = work?.image
     if (!image || blocked) return
-    const { mode, grow } = settings
+    const { mode } = settings
+    const grow = growValue
     void run([
       async (runner) => {
         const found = await find(runner, image, target)

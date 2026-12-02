@@ -11,9 +11,24 @@ const text = (value: unknown) => typeof value === 'string'
 const bool = (value: unknown) => typeof value === 'boolean'
 const tool = (value: unknown) => text(value) && ['create', 'edit', 'inpaint', 'outpaint', 'upscale'].includes(value)
 const size = (value: unknown) => finite(value) && Number(value) > 0
+const margin = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value >= 0
 const optional = (check: (value: unknown) => boolean) => (value: unknown) => value === undefined || check(value)
 const rect = (value: { x: number; y: number; w: number; h: number }) =>
   value && [value.x, value.y].every(finite) && [value.w, value.h].every(size)
+const validLevels = (value: unknown) => {
+  if (!sameTypes(value, neutralLevels)) return false
+  const { inBlack, inWhite, gamma, outBlack, outWhite } = value as typeof neutralLevels
+  return (
+    inBlack >= 0 &&
+    inBlack < inWhite &&
+    inWhite <= 255 &&
+    outBlack >= 0 &&
+    outBlack <= 255 &&
+    outWhite >= 0 &&
+    outWhite <= 255 &&
+    gamma > 0
+  )
+}
 const parameters = (value: unknown) =>
   object(value) && Object.values(value as object).every((n) => finite(n) || text(n) || bool(n))
 const sameTypes = (value: unknown, defaults: object) =>
@@ -144,7 +159,7 @@ export function validateSession(data: SessionData) {
       (!bool(adjustments.showPreview) ||
         !sameTypes(adjustments.values, neutralAdjustments) ||
         !Object.keys(neutralAdjustments.levels).every((key) =>
-          sameTypes(adjustments.values.levels[key as keyof typeof neutralAdjustments.levels], neutralLevels)
+          validLevels(adjustments.values.levels[key as keyof typeof neutralAdjustments.levels])
         )))
   )
     throw invalidSession()
@@ -162,6 +177,9 @@ export function validateSession(data: SessionData) {
       const request = entry?.prepared?.request
       return (
         text(entry?.id) &&
+        text(entry.frame) &&
+        optional(text)(entry.before) &&
+        optional(text)(entry.mask) &&
         request &&
         tool(request.tool) &&
         text(request.profile) &&
@@ -172,14 +190,24 @@ export function validateSession(data: SessionData) {
         request.size.length === 2 &&
         request.size.every(size) &&
         parameters(request.parameters) &&
+        optional(text)(request.image) &&
+        optional(text)(request.mask) &&
+        optional(text)(request.reference) &&
+        (request.references === undefined || (Array.isArray(request.references) && request.references.every(text))) &&
+        (request.controlnets === undefined ||
+          (Array.isArray(request.controlnets) &&
+            request.controlnets.every((unit) => object(unit) && text(unit.image)))) &&
         rect(entry.prepared.crop) &&
-        rect(entry.prepared.target)
+        rect(entry.prepared.target) &&
+        optional(text)(entry.prepared.source) &&
+        optional(text)(entry.prepared.effectiveMask)
       )
     }) ||
-    !references.every((entry) => entry && text(entry.id) && text(entry.name)) ||
+    !references.every((entry) => entry && text(entry.id) && text(entry.name) && text(entry.frame)) ||
     (controlnet !== undefined && !validControlNet(controlnet)) ||
     (inspection !== undefined &&
-      (!text(inspection.name) ||
+      (!text(inspection.id) ||
+        !text(inspection.name) ||
         !text(inspection.type) ||
         !finite(inspection.lastModified) ||
         !metadata(inspection.info)))
@@ -192,9 +220,11 @@ export function validateSession(data: SessionData) {
     const { margins, crop } = work
     if (
       !image ||
+      !text(work.start) ||
       !object(margins) ||
-      ![margins.left, margins.right, margins.top, margins.bottom].every(finite) ||
-      (crop !== undefined && !rect(crop))
+      ![margins.left, margins.right, margins.top, margins.bottom].every(margin) ||
+      (crop !== undefined &&
+        (!rect(crop) || crop.x < 0 || crop.y < 0 || crop.x + crop.w > image.w || crop.y + crop.h > image.h))
     )
       throw invalidSession()
     if (work.drawing) {

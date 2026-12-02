@@ -5,7 +5,7 @@ import { cropped, scaledSize, upscaleFactors, type Scale } from '../../editor/up
 import type { SuperResolution } from '../../editor/generation.js'
 import type { UpscaleEngine } from '../../hooks/useUpscaleSettings.js'
 import type { Workflow } from '../../hooks/useWorkflow.js'
-import { maxEdge } from '../../image/pixels.js'
+import { clamp, maxEdge } from '../../image/pixels.js'
 import type { Work } from '../../types/editor.js'
 import { Button } from '../../ui/Button.js'
 import { Combobox } from '../../ui/Combobox.js'
@@ -15,7 +15,7 @@ import { Tabs } from '../../ui/Tabs.js'
 import { RatioLock } from './RatioLock.js'
 
 const factorRange = [1, 4] as const
-const factorLabel = (factor: number) => String(factor).replace('.', ',') + '×'
+const factorLabel = (factor: number, locale: string) => factor.toLocaleString(locale) + '×'
 
 // "Skalieren um" a factor or "Skalieren auf" a size, as in Forge. Shared by Hochskalieren and the hires fix.
 export function ScaleFields({
@@ -29,7 +29,7 @@ export function ScaleFields({
   scale: Scale
   onChange: (scale: Scale) => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const update = (patch: Partial<Scale>) => onChange({ ...scale, ...patch })
   const result = source && scaledSize(source, scale)
   const ratio = source ? source[1] / source[0] : 1
@@ -76,7 +76,7 @@ export function ScaleFields({
                 style={{ '--at': (factor - factorRange[0]) / (factorRange[1] - factorRange[0]) } as CSSProperties}
                 onClick={() => update({ factor })}
               >
-                {factorLabel(factor)}
+                {factorLabel(factor, i18n.language)}
               </button>
             ))}
           </div>
@@ -104,7 +104,7 @@ export function ScaleFields({
             value={scale.lock ? Math.round(scale.w * ratio) : scale.h}
             slider={{ min: 64, max: maxEdge, step: 64 }}
             commitOnBlur
-            onChange={(h) => update(scale.lock ? { w: Math.round(h / ratio) } : { h })}
+            onChange={(h) => update(scale.lock ? { w: clamp(Math.round(h / ratio), 64, maxEdge) } : { h })}
           />
           <RatioLock
             id={id + '-lock'}
@@ -129,14 +129,14 @@ export function ScaleFields({
 
 // Hochskalieren: an upscale model or Kandinsky ImageSR, then the size. No diffusion model, prompt or seed.
 export function UpscaleFields({ workflow, work }: { workflow: Workflow; work?: Work }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { upscale } = workflow
   const image = work?.image
   const result = image && scaledSize([image.w, image.h], upscale.scale)
   const size = result
     ? sizeLabel(...result) + ' px'
     : upscale.scale.mode === 'by'
-      ? factorLabel(upscale.scale.factor)
+      ? factorLabel(upscale.scale.factor, i18n.language)
       : undefined
   const summary = upscale.engine === 'kandinsky' && size ? 'Kandinsky · ' + size : size
   return (

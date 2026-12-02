@@ -36,7 +36,7 @@ function useVram(enabled: boolean) {
 export function VramMeter({ enabled }: { enabled: boolean }) {
   const { t, i18n } = useTranslation()
   const vram = useVram(enabled)
-  if (!vram.available) return null
+  if (!vram.available || !(vram.total > 0)) return null
 
   const used = Math.max(0, vram.total - vram.free)
   const comfy = Math.min(vram.reserved, used)

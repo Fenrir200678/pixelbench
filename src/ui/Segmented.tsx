@@ -31,6 +31,7 @@ export function Segmented<T extends string>({
     group.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus()
   }
 
+  const selected = options.findIndex((option) => option.value === value)
   return (
     <div
       ref={group}
@@ -47,7 +48,7 @@ export function Segmented<T extends string>({
           type="button"
           role="radio"
           aria-checked={option.value === value}
-          tabIndex={option.value === value ? 0 : -1}
+          tabIndex={index === (selected >= 0 ? selected : 0) ? 0 : -1}
           title={option.title}
           disabled={disabled}
           onClick={() => onChange(option.value)}

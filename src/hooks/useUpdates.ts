@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, waitForRestart } from '../api/client.js'
 import { messageOf } from '../helpers/async.js'
 import { getPreferences, usePreferences } from '../settings/preferences.js'
@@ -17,16 +17,28 @@ export function useUpdates(notice: Notice, bridge: Bridge) {
   const [status, setStatus] = useState<UpdateStatus>()
   const [pending, setPending] = useState<'check' | 'install'>()
   const [error, setError] = useState<string>()
+  const busy = useRef<'check' | 'install'>(undefined)
 
   // The automatic check on start stays quiet. A failed check shows up when the user checks by hand.
   useEffect(() => {
+    let cancelled = false
     const request = updateCheck
       ? api<UpdateStatus>('/api/update/check', { prerelease: updatePrerelease, force: false })
       : api<UpdateStatus>('/api/update')
-    void request.then(setStatus, () => {})
+    void request.then(
+      (next) => {
+        if (!cancelled) setStatus(next)
+      },
+      () => {}
+    )
+    return () => {
+      cancelled = true
+    }
   }, [updateCheck, updatePrerelease])
 
   async function check(force: boolean) {
+    if (busy.current) return
+    busy.current = 'check'
     setPending('check')
     setError(undefined)
     try {
@@ -35,6 +47,7 @@ export function useUpdates(notice: Notice, bridge: Bridge) {
     } catch (error) {
       setError(messageOf(error))
     } finally {
+      busy.current = undefined
       setPending(undefined)
     }
   }
@@ -49,7 +62,8 @@ export function useUpdates(notice: Notice, bridge: Bridge) {
 
   async function install() {
     const release = status?.release
-    if (!status || !release || pending) return
+    if (!status || !release || busy.current) return
+    busy.current = 'install'
     setPending('install')
     setError(undefined)
     try {
@@ -71,6 +85,7 @@ export function useUpdates(notice: Notice, bridge: Bridge) {
       setError(messageOf(error))
       notice()
     } finally {
+      busy.current = undefined
       setPending(undefined)
     }
   }

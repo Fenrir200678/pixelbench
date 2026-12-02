@@ -1,4 +1,4 @@
-import { useEffect, useState, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { clamp } from '../image/pixels.js'
 
 /** Position of an image in its stage: offset of its top left corner and its scale. fit: it follows the stage size. */
@@ -25,7 +25,7 @@ export function useZoomPan(width: number, height: number) {
   const [manual, setManual] = useState<{ size: string; view: ZoomView }>()
   const [drag, setDrag] = useState<{ pointer: number; from: Point; start: ZoomView }>()
   const size = width + 'x' + height
-  const fitted = box && width && height ? fittedView(box, width, height) : undefined
+  const fitted = box && box.w > 0 && box.h > 0 && width > 0 && height > 0 ? fittedView(box, width, height) : undefined
   const view = manual?.size === size ? manual.view : fitted
 
   useEffect(() => {
@@ -39,13 +39,18 @@ export function useZoomPan(width: number, height: number) {
   function zoomTo(next: number | ((scale: number) => number), pivot?: Point) {
     setManual((current) => {
       const base = current?.size === size ? current.view : fitted
-      if (!base || !box) return current
+      if (!base || !box || !(base.scale > 0)) return current
       const scale = clamp(typeof next === 'function' ? next(base.scale) : next, minScale, maxScale)
       const at = pivot ?? { x: box.w / 2, y: box.h / 2 }
       const ratio = scale / base.scale
       return { size, view: { scale, x: at.x - (at.x - base.x) * ratio, y: at.y - (at.y - base.y) * ratio, fit: false } }
     })
   }
+
+  const latestZoom = useRef(zoomTo)
+  useLayoutEffect(() => {
+    latestZoom.current = zoomTo
+  })
 
   // The wheel listener must not be passive, or the page would scroll as well.
   useEffect(() => {
@@ -55,14 +60,14 @@ export function useZoomPan(width: number, height: number) {
       const area = stage!.getBoundingClientRect()
       // Line-based wheels report lines, trackpads pixels. Both end up as a smooth factor per event.
       const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY
-      zoomTo((scale) => scale * Math.exp(-delta * 0.0015), {
+      latestZoom.current((scale) => scale * Math.exp(-delta * 0.0015), {
         x: event.clientX - area.left,
         y: event.clientY - area.top
       })
     }
     stage.addEventListener('wheel', wheel, { passive: false })
     return () => stage.removeEventListener('wheel', wheel)
-  })
+  }, [stage])
 
   const panProps = {
     onPointerDown(event: PointerEvent<HTMLElement>) {
@@ -80,6 +85,9 @@ export function useZoomPan(width: number, height: number) {
       if (drag?.pointer === event.pointerId) setDrag(undefined)
     },
     onPointerCancel() {
+      setDrag(undefined)
+    },
+    onLostPointerCapture() {
       setDrag(undefined)
     }
   }

@@ -98,7 +98,7 @@ export function useFaceSwap(tool: Tool, status: Status | undefined, notice: Noti
       const frame = await importImage(file)
       if (current === loading.current) setFace({ id: crypto.randomUUID(), frame, name: file.name })
     } catch (error) {
-      notice(messageOf(error))
+      if (current === loading.current) notice(messageOf(error))
     }
   }
 

@@ -63,7 +63,7 @@ export function PromptHistory({ onApply, notice }: { onApply: (entry: PromptEntr
   const button = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const tabList = useRef<HTMLDivElement>(null)
-  const open = position !== undefined
+  const open = Boolean(history?.enabled) && position !== undefined
 
   function close(focus = false) {
     setPosition(undefined)

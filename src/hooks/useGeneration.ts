@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { ApiError, api } from '../api/client.js'
 import { collect, type Prepared, type Variant } from '../editor/generation.js'
 import { messageOf, pause } from '../helpers/async.js'
@@ -61,6 +61,7 @@ export function useGeneration(
   // Detailer boxes on the shown image while the run lasts.
   const [detections, setDetections] = useState<Detection[]>()
   const previewUrl = useRef<string>(undefined)
+  const mounted = useRef(true)
   const [history, setHistory] = useState<RunHistory>()
   // Phases of the jobs of the current run that already ended.
   const finishedPhases = useRef<JobPhase[]>(undefined)
@@ -70,11 +71,25 @@ export function useGeneration(
   }
   const running = progress !== undefined
 
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      if (task.current) task.current.cancel = true
+      if (previewUrl.current) {
+        URL.revokeObjectURL(previewUrl.current)
+        previewUrl.current = undefined
+      }
+    }
+  }, [])
+
   async function loadPreview(path: string) {
     try {
       const response = await fetch(path + '/preview')
       if (!response.ok) return
-      const next = URL.createObjectURL(await response.blob())
+      const blob = await response.blob()
+      if (!mounted.current) return
+      const next = URL.createObjectURL(blob)
       if (previewUrl.current) URL.revokeObjectURL(previewUrl.current)
       previewUrl.current = next
     } catch {
@@ -94,26 +109,30 @@ export function useGeneration(
   async function follow(active: Task, submitted: { job: Job; path: string }) {
     const path = (active.path = submitted.path)
     let job = submitted.job
-    if (active.cancel) await api(path + '/cancel', {})
+    if (active.cancel) await api(path + '/cancel', {}).catch(() => {})
     let missed = 0
     let shown: number | undefined
-    while (!['complete', 'error', 'cancelled'].includes(job.stage)) {
+    while (mounted.current && !['complete', 'error', 'cancelled'].includes(job.stage)) {
       if (job.preview !== undefined && job.preview !== shown && !active.cancel) {
         shown = job.preview
         await loadPreview(path)
       }
+      if (!mounted.current) break
       if (!active.cancel || job.stage === 'cancelling')
         setProgress({ message: job.message, progress: job.progress, step: job.step, preview: previewUrl.current })
       showPhases(job)
       await pause(430)
+      if (!mounted.current) break
       try {
         job = await api<Job>(path)
         missed = 0
       } catch (error) {
+        if (!mounted.current) break
         setProgress({ message: 'Verbindung wird erneut geprüft …', progress: job.progress })
         if (++missed >= 5) throw error
       }
     }
+    if (!mounted.current) return job
     showPhases(job)
     finishedPhases.current?.push(...(job.phases ?? []))
     if (job.stage === 'error') throw new Error(job.message)
@@ -124,6 +143,7 @@ export function useGeneration(
     if (previewUrl.current) URL.revokeObjectURL(previewUrl.current)
     previewUrl.current = undefined
     task.current = undefined
+    if (!mounted.current) return
     setProgress(undefined)
     setCancelling(false)
     setRefining(false)
@@ -170,14 +190,16 @@ export function useGeneration(
     } finally {
       const phases = finishedPhases.current ?? []
       finishedPhases.current = undefined
-      // A run that never reached ComfyUI keeps the history of the previous one.
-      if (phases.length) setHistory({ phases, state: outcome })
-      else
-        setHistory(
-          (previous) => previous && { ...previous, state: previous.state === 'running' ? outcome : previous.state }
-        )
       finish()
-      onRunEnd?.(outcome)
+      if (mounted.current) {
+        // A run that never reached ComfyUI keeps the history of the previous one.
+        if (phases.length) setHistory({ phases, state: outcome })
+        else
+          setHistory(
+            (previous) => previous && { ...previous, state: previous.state === 'running' ? outcome : previous.state }
+          )
+        onRunEnd?.(outcome)
+      }
     }
   }
 

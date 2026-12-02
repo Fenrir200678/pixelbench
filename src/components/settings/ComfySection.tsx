@@ -13,7 +13,13 @@ export function ComfySection({ form, blocked }: { form: ConfigDraft; blocked: bo
   const { t } = useTranslation()
   const { draft, update, setError } = form
   const external = draft.mode === 'external'
-  const [args, setArgs] = useState(draft.args.join(' '))
+  const joinedArgs = draft.args.join(' ')
+  const [args, setArgs] = useState(joinedArgs)
+  const [syncedArgs, setSyncedArgs] = useState(joinedArgs)
+  if (joinedArgs !== syncedArgs) {
+    setSyncedArgs(joinedArgs)
+    if (splitArgs(args).join(' ') !== joinedArgs) setArgs(joinedArgs)
+  }
   const extraCount = categories.reduce((n, key) => n + (draft.extra[key]?.filter(Boolean).length ?? 0), 0)
 
   return (

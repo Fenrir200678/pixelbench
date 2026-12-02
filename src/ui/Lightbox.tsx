@@ -36,7 +36,8 @@ export function Lightbox({
   onClose: () => void
 }) {
   const { t } = useTranslation()
-  const item = items[index] ?? items[0]
+  const activeIndex = index >= 0 && index < items.length ? index : 0
+  const item = items[activeIndex]
   const { setStage, view, panProps, dragging, fit, zoomTo, actual } = useZoomPan(item?.frame.w ?? 0, item?.frame.h ?? 0)
   if (!item) return null
   // Zoom in image pixels per screen pixel, so 100 % is the original size on any display.
@@ -44,7 +45,7 @@ export function Lightbox({
 
   function keys(event: KeyboardEvent) {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
-    if (step && items.length > 1) onIndex((index + step + items.length) % items.length)
+    if (step && items.length > 1) onIndex((activeIndex + step + items.length) % items.length)
     else if (event.key === '0') fit()
     else if (event.key === '1') actual()
     else if (event.key === '+' || event.key === '=') zoomTo((scale) => scale * 1.25)
@@ -68,7 +69,7 @@ export function Lightbox({
           </div>
           {items.length > 1 && (
             <span className="lightbox-count">
-              {index + 1} / {items.length}
+              {activeIndex + 1} / {items.length}
             </span>
           )}
           <div className="lightbox-zoom" role="group" aria-label={t('Zoom')}>
@@ -129,7 +130,7 @@ export function Lightbox({
               <button
                 key={at}
                 type="button"
-                aria-pressed={at === index}
+                aria-pressed={at === activeIndex}
                 title={entry.label}
                 onClick={() => onIndex(at)}
               >

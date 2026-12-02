@@ -6,6 +6,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { createServer as createViteServer } from 'vite'
 import { createEditorSession } from '../server/app/editor-session.mjs'
 import { json } from '../server/app/http.mjs'
 
@@ -196,4 +197,120 @@ test('storage limits use compressed disk bytes; deleting frees the files and fen
   await server.close()
   server = await serve(runtime)
   assert.deepEqual(await server.summary(), cleared)
+})
+
+test('validateSession rejects invalid levels, negative margins and out-of-bounds crop', async (t) => {
+  const vite = await createViteServer({
+    configFile: false,
+    server: { middlewareMode: true, watch: null, ws: false },
+    optimizeDeps: { noDiscovery: true },
+    appType: 'custom',
+    logLevel: 'silent'
+  })
+  t.after(() => vite.close())
+  const { neutralAdjustments } = await vite.ssrLoadModule('/src/image/adjust.ts')
+  const { initialDetailer } = await vite.ssrLoadModule('/src/editor/detailer.ts')
+  const { validateSession } = await vite.ssrLoadModule('/src/editor/session/validate.ts')
+  const base = () => ({
+    tool: 'edit',
+    opacity: 0.6,
+    variantsCollapsed: false,
+    workflow: {
+      profileId: 'qwen21',
+      preset: '',
+      refinementModel: '',
+      templateOn: false,
+      ratio: 1,
+      lastRandomSeed: 1,
+      prompts: {},
+      profileChoices: {},
+      savedLoras: {},
+      models: {},
+      frameRatios: {},
+      prefs: {
+        w: 512,
+        h: 512,
+        createW: 512,
+        createH: 512,
+        templateW: 512,
+        templateH: 512,
+        auto: true,
+        lock: false,
+        templateAuto: true,
+        seed: 1,
+        seedMode: 'random',
+        context: 64,
+        feather: 16,
+        editFeather: 16,
+        transition: 32,
+        strength: 0.75,
+        colorMatch: 0,
+        parameters: {},
+        parametersByTool: {}
+      },
+      upscale: {
+        upscale: { scale: { mode: 'by', factor: 2, w: 1024, h: 1024, lock: true } },
+        hires: {
+          on: false,
+          scale: { mode: 'by', factor: 2, w: 1024, h: 1024, lock: true },
+          strength: 0.35,
+          steps: 0,
+          tiled: false,
+          colorMatch: 0,
+          sampler: '',
+          scheduler: ''
+        }
+      }
+    },
+    detailer: {
+      ...initialDetailer,
+      parameters: {}
+    },
+    background: { model: '', keepMask: true },
+    tools: {
+      eraser: false,
+      frameMode: false,
+      paintBrush: false,
+      pan: true,
+      showMask: true,
+      brushColor: '#ffffff',
+      brushSize: 32
+    },
+    adjustments: {
+      showPreview: true,
+      values: structuredClone(neutralAdjustments)
+    },
+    document: {
+      fileName: 'test.png',
+      work: {
+        image: 'img1',
+        start: 'img1',
+        strokes: [],
+        margins: { left: 0, top: 0, right: 0, bottom: 0 },
+        crop: { x: 0, y: 0, w: 64, h: 64 }
+      }
+    },
+    variants: { items: [], index: -1, compare: false },
+    frames: { img1: { x: 0, y: 0, w: 128, h: 128 } },
+    references: []
+  })
+
+  assert.doesNotThrow(() => validateSession(base()))
+
+  const badGamma = base()
+  badGamma.adjustments.values.levels.rgb.gamma = 0
+  assert.throws(() => validateSession(badGamma))
+
+  const badRange = base()
+  badRange.adjustments.values.levels.rgb.inBlack = 200
+  badRange.adjustments.values.levels.rgb.inWhite = 200
+  assert.throws(() => validateSession(badRange))
+
+  const negativeMargin = base()
+  negativeMargin.document.work.margins.left = -10
+  assert.throws(() => validateSession(negativeMargin))
+
+  const outOfBoundsCrop = base()
+  outOfBoundsCrop.document.work.crop.x = 100
+  assert.throws(() => validateSession(outOfBoundsCrop))
 })

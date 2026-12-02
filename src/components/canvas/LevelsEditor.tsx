@@ -47,6 +47,7 @@ function Track({ label, handles, gradient }: { label: string; handles: Handle[];
   const move = (event: PointerEvent<HTMLDivElement>, handle: Handle) => {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
     const track = event.currentTarget.parentElement!.getBoundingClientRect()
+    if (!(track.width > 0)) return
     handle.onMove(clamp((event.clientX - track.left) / track.width, 0, 1))
   }
   const step = (event: KeyboardEvent, handle: Handle) => {

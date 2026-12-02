@@ -19,7 +19,7 @@ export const emptyMargins = (): Margins => ({ left: 0, top: 0, right: 0, bottom:
 
 export function fitView(view: Viewport | null, tool: Tool, work?: Work, candidate?: Rect) {
   const rect = candidate ?? (work && (tool === 'outpaint' ? expandedRect(work.image, work.margins) : work.image))
-  if (view && rect) view.fit(rect)
+  return Boolean(view && rect && view.fit(rect))
 }
 
 export function suggestExpansion(image: Rect): Margins {

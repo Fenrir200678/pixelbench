@@ -193,9 +193,8 @@ export function CanvasStage({
 
   // Center a newly opened image once it is shown. In Create without a template, wait until it appears.
   useLayoutEffect(() => {
-    if (original && work && original !== lastFitted.current) {
+    if (original && work && original !== lastFitted.current && fitView(viewRef.current, tool, work)) {
       lastFitted.current = original
-      fitView(viewRef.current, tool, work)
     }
   }, [viewRef, original, tool, work])
 

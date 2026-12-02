@@ -86,9 +86,11 @@ export function useCanvasTools({ tool, work, create, drawing, commit, deselect }
 
   /** Resets the state tied to the previous document. */
   function resetForDocument() {
+    remembered.current = {}
     setShowMask(true)
     setFrameMode(false)
     setPaintBrush(false)
+    setEraser(false)
   }
 
   /** Resets the state after a preview or baseline replaced the working image. */
@@ -107,6 +109,7 @@ export function useCanvasTools({ tool, work, create, drawing, commit, deselect }
   return {
     sessionState,
     restore(next: SessionTools) {
+      remembered.current = {}
       setPan(next.pan)
       setFrameMode(next.frameMode)
       setSpace(false)

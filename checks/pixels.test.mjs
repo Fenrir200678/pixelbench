@@ -8,6 +8,7 @@ import {
   featherInward,
   fitSize,
   growMask,
+  keepMainAreas,
   maskIntersects,
   outpaintMask,
   placeOriginal,
@@ -19,6 +20,7 @@ test('generation size snaps to grid without writing back into the document', () 
   const r = { grid: 64, min: 256, max: 1536, area: 2359296, target: 1024 }
   assert.deepEqual(fitSize(519, 509, r), [512, 512])
   assert.deepEqual(fitSize(9999, 87, r), [1536, 256])
+  assert.deepEqual(fitSize(1024, 1024, { grid: 64, min: 512, max: 1024, area: 128 * 128 }), [512, 512])
   assert.deepEqual(cropForMask({ x: 1, y: 14, w: 12, h: 9 }, { x: 0, y: 0, w: 31, h: 40 }, 5), {
     x: 0,
     y: 9,
@@ -147,4 +149,19 @@ test('async PNG worker round-trips both small pooled and larger unpooled buffers
     assert.equal(decoded.height, height)
     assert.deepEqual(decoded.data, rgba)
   }
+})
+
+test('keepMainAreas handles many disconnected components without overflowing the stack', () => {
+  const w = 800
+  const h = 400
+  const alpha = new Uint8ClampedArray(w * h)
+  for (let y = 0; y < h; y += 2) {
+    for (let x = 0; x < w; x += 2) alpha[y * w + x] = 255
+  }
+  for (let y = 10; y < 20; y++) {
+    for (let x = 10; x < 20; x++) alpha[y * w + x] = 255
+  }
+  const filtered = keepMainAreas(alpha, w, h, 0.5)
+  assert.equal(filtered[0], 0)
+  assert.equal(filtered[15 * w + 15], 255)
 })

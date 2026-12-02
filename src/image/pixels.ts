@@ -21,7 +21,7 @@ export function fitSize(w: number, h: number, rule: SizeRule): [number, number] 
   const snap = (n: number) => clamp(Math.round((n * scale) / grid) * grid, min, max)
   let W = snap(w),
     H = snap(h)
-  while (W * H > area) {
+  while (W * H > area && (W > min || H > min)) {
     if ((W / w >= H / h && W > min) || H === min) W -= grid
     else H -= grid
   }
@@ -332,7 +332,9 @@ export function keepMainAreas(alpha: Uint8ClampedArray, w: number, h: number, sh
     }
     sizes.push(size)
   }
-  const limit = Math.max(...sizes) * share
+  let largest = 0
+  for (const s of sizes) if (s > largest) largest = s
+  const limit = largest * share
   const result = new Uint8ClampedArray(alpha.length)
   for (let i = 0; i < alpha.length; i++) if (labels[i] && sizes[labels[i]] >= limit) result[i] = alpha[i]
   return result

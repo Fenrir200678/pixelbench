@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api } from '../api/client.js'
 import { messageOf } from '../helpers/async.js'
 import { appMessage } from '../i18n/appMessages.js'
@@ -143,17 +143,32 @@ export function PathList({
 }) {
   const { t } = useTranslation()
   const [picking, setPicking] = useState(false)
+  const valuesRef = useRef(values)
+  useLayoutEffect(() => {
+    valuesRef.current = values
+  })
+  const [nextId, setNextId] = useState(values.length)
+  const [rowKeys, setRowKeys] = useState(() => values.map((_, i) => i))
+  if (rowKeys.length < values.length) {
+    const added = values.length - rowKeys.length
+    setRowKeys([...rowKeys, ...Array.from({ length: added }, (_, i) => nextId + i)])
+    setNextId(nextId + added)
+  } else if (rowKeys.length > values.length) {
+    setRowKeys(rowKeys.slice(0, values.length))
+  }
   const set = (index: number, value: string) => onChange(values.map((item, at) => (at === index ? value : item)))
 
   async function add() {
     setPicking(true)
     onError?.()
     try {
-      const path = await pickPath('folder', values.at(-1) ?? '', title)
-      if (path && !values.includes(path)) onChange([...values, path])
+      const latest = valuesRef.current
+      const path = await pickPath('folder', latest.at(-1) ?? '', title)
+      const current = valuesRef.current
+      if (path && !current.includes(path)) onChange([...current, path])
     } catch (error) {
       // Without a picker the folder can still be typed into a new row.
-      onChange([...values, ''])
+      onChange([...valuesRef.current, ''])
       onError?.(messageOf(error))
     } finally {
       setPicking(false)
@@ -164,14 +179,17 @@ export function PathList({
     <div className="path-list" id={id}>
       {values.map((value, index) => (
         <PathField
-          key={index}
+          key={rowKeys[index] ?? index}
           id={id + '-' + index}
           kind="folder"
           value={value}
           title={title}
           labelledBy={id + '-label'}
           onChange={(next) => set(index, next)}
-          onRemove={() => onChange(values.filter((_, at) => at !== index))}
+          onRemove={() => {
+            setRowKeys((current) => current.filter((_, at) => at !== index))
+            onChange(values.filter((_, at) => at !== index))
+          }}
           onError={onError}
         />
       ))}

@@ -72,6 +72,17 @@ export function useAdjustments({ work, mask, commit }: Options) {
   )
   const [rendered, setRendered] = useState<{ surface: HTMLCanvasElement; proxy: Frame; counts: Histogram }>()
   const sourceCounts = useMemo(() => (proxy ? histogram(proxy.pixels) : undefined), [proxy])
+  const isOpen = Boolean(active)
+  if (!isOpen && rendered) setRendered(undefined)
+
+  useEffect(() => {
+    if (isOpen) return
+    for (const surface of surfaces.current) {
+      surface.width = 0
+      surface.height = 0
+    }
+    surfaces.current = []
+  }, [isOpen])
 
   useEffect(() => {
     if (!proxy || isNeutral(values)) return

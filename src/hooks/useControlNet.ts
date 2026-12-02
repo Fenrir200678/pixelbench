@@ -93,7 +93,7 @@ export function useControlNet(
       setImage(index, { image: { id: crypto.randomUUID(), frame, name: file.name }, preview: undefined })
       update(index, { source: 'image', usePreview: false })
     } catch (error) {
-      notice(messageOf(error))
+      if (current === loading.current[index]) notice(messageOf(error))
     }
   }
   function takeFrame(index: number, frame: Frame, name: string) {

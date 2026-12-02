@@ -1,4 +1,4 @@
-import { useRef, useState, type MutableRefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type MutableRefObject } from 'react'
 import { messageOf } from '../helpers/async.js'
 import { importImage } from '../image/files.js'
 import type { Profile } from '../types/api.js'
@@ -15,6 +15,10 @@ type Inputs = {
 /** Reference images for the active profile. Imports are queued and dropped when the document changes. */
 export function useReferences({ work, profile, importVersion, notice }: Inputs) {
   const [items, setItems] = useState<ReferenceImage[]>([])
+  const itemsRef = useRef(items)
+  useLayoutEffect(() => {
+    itemsRef.current = items
+  })
   const queue = useRef(Promise.resolve())
   const version = useRef(0)
 
@@ -34,13 +38,15 @@ export function useReferences({ work, profile, importVersion, notice }: Inputs) 
     const document = importVersion.current
     const stale = () => current !== version.current || document !== importVersion.current
     const limit = profile.referenceLimit ?? 1
-    if (files.length > limit - items.length) notice('Maximal {{count}} Referenzbilder.', false, { count: limit })
+    const space = Math.max(0, limit - itemsRef.current.length)
+    if (files.length > space) notice('Maximal {{count}} Referenzbilder.', false, { count: limit })
+    if (space === 0) return
     queue.current = queue.current.then(async () => {
-      for (const file of files.slice(0, limit)) {
-        if (stale()) return
+      for (const file of files.slice(0, space)) {
+        if (stale() || itemsRef.current.length >= limit) return
         try {
           const frame = await importImage(file)
-          if (stale()) return
+          if (stale() || itemsRef.current.length >= limit) return
           setItems((list) => [...list, { id: crypto.randomUUID(), frame, name: file.name }].slice(0, limit))
         } catch (error) {
           if (!stale()) notice(messageOf(error))
@@ -70,13 +76,15 @@ export function useReferences({ work, profile, importVersion, notice }: Inputs) 
   function replace(id: string, file: File) {
     const current = version.current
     const document = importVersion.current
+    const stale = () => current !== version.current || document !== importVersion.current
     queue.current = queue.current.then(async () => {
+      if (stale()) return
       try {
         const frame = await importImage(file)
-        if (current !== version.current || document !== importVersion.current) return
+        if (stale()) return
         setItems((list) => list.map((item) => (item.id === id ? { ...item, frame, name: file.name } : item)))
       } catch (error) {
-        notice(messageOf(error))
+        if (!stale()) notice(messageOf(error))
       }
     })
   }

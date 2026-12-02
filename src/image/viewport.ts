@@ -90,6 +90,7 @@ export class Viewport {
   fit(rect: Rect) {
     const width = this.element.clientWidth,
       height = this.element.clientHeight
+    if (width <= 0 || height <= 0 || rect.w <= 0 || rect.h <= 0) return false
     const room = Math.min(width, height) > 450 ? 100 : 68
     this.scale = Math.min(1, (width - room) / rect.w, (height - room) / rect.h)
     this.scale = Math.max(0.015, this.scale)
@@ -99,6 +100,7 @@ export class Viewport {
     }
     this.zoomChanged(this.scale)
     this.invalidate()
+    return true
   }
 
   zoom(next: number, pivot = { x: this.element.clientWidth / 2, y: this.element.clientHeight / 2 }) {

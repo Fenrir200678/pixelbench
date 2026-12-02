@@ -138,8 +138,8 @@ export function Combobox({ value, options, onChange, className, disabled, cleara
           className="combobox-clear"
           aria-label={t('Auswahl löschen')}
           title={t('Auswahl löschen')}
-          onMouseDown={(event) => {
-            event.preventDefault()
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
             onChange('')
             close()
             input.current?.blur()

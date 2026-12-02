@@ -70,7 +70,7 @@ export function ControlNetFields(context: UnitContext) {
         .map(
           ({ resolved }) =>
             resolved.type?.label ??
-            (resolved.preprocessor?.node ? resolved.preprocessor.label : controlModelName(resolved.model ?? ''))
+            (resolved.preprocessor?.node ? t(resolved.preprocessor.label) : controlModelName(resolved.model ?? ''))
         )
         .join(', ')
     : t('Aus')

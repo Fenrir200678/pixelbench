@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { prepare } from '../editor/generation.js'
 import { profileReady, selectModels, type SavedModels } from '../editor/models.js'
 import {
@@ -32,10 +32,15 @@ export function useRestoration(status: Status | undefined, savedModels: SavedMod
   const lora = findRestoreLora(status?.loras ?? [])
   const fidelity = Math.min(1, Math.max(0.25, Number(settings.fidelity) || 1))
 
+  const stored = useRef(true)
+  useEffect(() => {
+    const ok = writeStorage(storageKey, settings)
+    if (!ok && stored.current) notice('Einstellungen konnten in diesem Browser nicht gespeichert werden.')
+    stored.current = ok
+  }, [settings, notice])
+
   function update(patch: Partial<RestorationSettings>) {
-    const next = { ...settings, ...patch }
-    setSettings(next)
-    if (!writeStorage(storageKey, next)) notice('Einstellungen konnten in diesem Browser nicht gespeichert werden.')
+    setSettings((current) => ({ ...current, ...patch }))
   }
 
   return {

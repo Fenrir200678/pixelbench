@@ -10,7 +10,9 @@ export async function frameFromRawResponse(response: Response): Promise<Frame> {
   if (!response.ok) throw new Error(await errorOf(response))
   const w = Number(response.headers.get('X-Image-Width'))
   const h = Number(response.headers.get('X-Image-Height'))
-  return { w, h, x: 0, y: 0, pixels: new Uint8ClampedArray(await response.arrayBuffer()) }
+  const pixels = new Uint8ClampedArray(await response.arrayBuffer())
+  if (!validSize(w, h) || pixels.byteLength !== w * h * 4) throw new Error('Ungültige Bilddaten.')
+  return { w, h, x: 0, y: 0, pixels }
 }
 
 export async function importImage(file: Blob): Promise<Frame> {

@@ -15,6 +15,7 @@ export function useBridge(notice: Notice) {
   const action = useRef<ServerAction>(undefined)
   const session = useRef<string>(undefined)
   const pending = useRef<Promise<Status | undefined>>(undefined)
+  const reloadingRef = useRef(false)
   const version = useRef(0)
 
   const markUnavailable = useCallback((state: 'starting' | 'error', message: string, label?: string) => {
@@ -57,11 +58,14 @@ export function useBridge(notice: Notice) {
 
   /** Re-reads the ComfyUI model lists, bypassing the server's inspection cache. */
   const reload = useCallback(async () => {
+    if (reloadingRef.current) return
+    reloadingRef.current = true
     setReloading(true)
     try {
       await pending.current
       await load(true)
     } finally {
+      reloadingRef.current = false
       setReloading(false)
     }
   }, [load])

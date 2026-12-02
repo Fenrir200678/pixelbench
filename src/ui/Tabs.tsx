@@ -31,6 +31,7 @@ export function Tabs<T extends string>({
     list.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus()
   }
 
+  const selected = tabs.findIndex((tab) => tab.value === value)
   return (
     <div className="tabs">
       <div ref={list} className="tab-list" role="tablist" aria-label={label}>
@@ -42,7 +43,7 @@ export function Tabs<T extends string>({
             role="tab"
             aria-selected={tab.value === value}
             aria-controls={id + '-panel'}
-            tabIndex={tab.value === value ? 0 : -1}
+            tabIndex={index === (selected >= 0 ? selected : 0) ? 0 : -1}
             title={tab.marked ?? tab.title}
             aria-description={tab.marked}
             onClick={() => onChange(tab.value)}

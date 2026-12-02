@@ -96,7 +96,7 @@ function SignalPath({
               : undefined
         }
       >
-        <span>{direct ? t('unverändert') : preprocessor.label}</span>
+        <span>{direct ? t('unverändert') : t(preprocessor.label)}</span>
       </div>
       <figure
         className="controlnet-tile"
@@ -454,7 +454,9 @@ function InfluenceGroup({ entry, context }: { entry: Entry; context: UnitContext
         step={0.01}
         row
         slider
-        onChange={(start) => controlnet.update(index, { start: Math.min(start, unit.end - 0.01) })}
+        onChange={(start) =>
+          controlnet.update(index, { start: Math.max(0, Math.round(Math.min(start, unit.end - 0.01) * 100) / 100) })
+        }
       />
       <NumberField
         id={id + '-end'}
@@ -466,7 +468,9 @@ function InfluenceGroup({ entry, context }: { entry: Entry; context: UnitContext
         step={0.01}
         row
         slider
-        onChange={(end) => controlnet.update(index, { end: Math.max(end, unit.start + 0.01) })}
+        onChange={(end) =>
+          controlnet.update(index, { end: Math.min(1, Math.round(Math.max(end, unit.start + 0.01) * 100) / 100) })
+        }
       />
       {hiresActive && (
         <div className="controlnet-rows">
