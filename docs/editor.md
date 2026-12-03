@@ -172,7 +172,7 @@ The **Face swap** section appears in **Create**, **Edit**, **Inpaint** and **Out
 - The mouse wheel zooms around the pointer. **-** and **+** zoom in steps, **0** resets to 100 % and **F** fits the view.
 - **G** toggles the hand tool. The middle mouse button or **Space** plus dragging pans temporarily.
 - **Effective** shows the generation grid before you start. The original image size or the set outpaint frame determines the export.
-- The **Free VRAM** button next to the VRAM meter in the status bar unloads models from ComfyUI immediately.
+- Hovering or clicking the **VRAM** meter in the status bar opens a pinnable breakdown of GPU memory usage (including per-model allocations on the private ComfyUI worker), and the **Free VRAM** button next to it unloads models from ComfyUI immediately.
 
 Under **Size** you can set frame size and render resolution separately. The lock next to each size keeps the aspect ratio. You can move the frame on the canvas. Under **Render**, the seed lock enables manual entry. With the lock open, a random seed is used per run.
 

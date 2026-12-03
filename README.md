@@ -13,7 +13,7 @@ None of these tools are bad, and I still like all of them. For my workflow, thou
 Pixelbench is a local image editor for Windows and for Macs with Apple Silicon. It drives a private ComfyUI process that it starts and stops itself, so you get create, edit, inpaint, outpaint and upscale tools on one canvas without building node graphs. Everything runs on your machine. Images and prompts never leave it.
 
 > [!NOTE]
-> **This is a first beta.** So far it has only been tested on my own machine: Windows 11 with an RTX 4090, and on a MacBook Pro M4 max. macOS support is new and less tested than Windows. Other GPUs, smaller amounts of VRAM and other ComfyUI setups may well run into problems I have never seen. Bug reports, feature requests and feedback of any kind are very welcome, so please open an issue.
+> **Platform notes:** So far Pixelbench has mainly been tested on Windows 11 with an RTX 4090, and on a MacBook Pro M4 Max. macOS support is newer and less tested than Windows. Other GPUs, smaller amounts of VRAM and other ComfyUI setups may run into problems I have not seen. Bug reports, feature requests and feedback of any kind are very welcome, so please open an issue.
 
 ## Features
 
@@ -26,7 +26,7 @@ Pixelbench is a local image editor for Windows and for Macs with Apple Silicon. 
 - Restore old photos: repair scratches, dust and fading with Qwen-Image 2.1 and a Restore LoRA, then colorize them.
 - Remove the background of an image with BiRefNet.
 - Upscale with an upscale model, the generative Kandinsky ImageSR 2.0 or Lanczos, and view the metadata stored in PNG files (Automatic1111's PNG info).
-- Variants strip, before/after compare, Lightbox previewing, undo and redo, prompt history with favorites, image adjustments with live histogram, LoRAs and per-component model selection.
+- Variants strip (with batch generation up to 8 variants, context menu and quick save), before/after compare, Lightbox previewing, undo and redo, prompt history with favorites, image adjustments with live histogram, lossless image transformations (90° rotate, flip, crop), clipboard copy/paste, WebP export, LoRAs, per-component model selection, preset management and live VRAM breakdown with one-click unload.
 - Profiles are plain JSON files in `profiles/` that point to ComfyUI API workflows in `workflows/`.
 
 ## Supported models

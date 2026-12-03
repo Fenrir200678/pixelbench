@@ -2,6 +2,18 @@
 
 All notable changes to Pixelbench. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.0]
+
+### Added
+
+- **Image transformations**: press **T** (or click **Transform** in the canvas toolbar) to open the transform panel for lossless 90° rotation (left/right), horizontal and vertical flipping, and interactive cropping (Free, Original, `1:1`, `4:3`, `3:2`, and `16:9` aspect ratios with portrait/landscape swap). Each rotation, flip, or crop is a single undoable step.
+- **Batch generation**: **Count** (1 to 8) under **Render** generates multiple variants in sequence. With a locked seed, the seed increments by 1 per variant; otherwise each variant uses a fresh random seed.
+- **Variant context menu & quick save**: right-clicking a variant opens a menu with _Apply_, _Save variant_, _Copy image_, _Set as starting image_, _Use seed_, _Run again_, and _Remove_. A **Save variant** button in the variant toolbar also downloads the selected variant directly without replacing the working image.
+- **Clipboard copy & paste**: **Ctrl+V** pastes an image from the clipboard into the editor, and **Ctrl+C** (or **Copy image** in the top bar) copies the currently displayed image to the clipboard as a PNG.
+- **WebP export**: added **WebP** (with alpha transparency and configurable quality) as an export format alongside PNG and JPG under **Settings → Export**.
+- **VRAM details & Free VRAM**: hovering or clicking the VRAM meter in the status bar opens a pinnable breakdown of GPU memory usage, including per-model allocations on the managed ComfyUI worker. A **Free VRAM** button next to the meter unloads models from ComfyUI immediately.
+- **Preset management**: saved workflow parameter presets can now be renamed and deleted directly from the preset menu.
+
 ## [0.8.0-beta.1]
 
 ### Added
@@ -137,6 +149,7 @@ All notable changes to Pixelbench. Versions follow [Semantic Versioning](https:/
 
 First public beta.
 
+[1.0.0]: https://github.com/Fenrir200678/pixelbench/releases/tag/v1.0.0
 [0.8.0-beta.1]: https://github.com/Fenrir200678/pixelbench/releases/tag/v0.8.0-beta.1
 [0.7.0-beta.1]: https://github.com/Fenrir200678/pixelbench/releases/tag/v0.7.0-beta.1
 [0.6.0-beta.1]: https://github.com/Fenrir200678/pixelbench/releases/tag/v0.6.0-beta.1
