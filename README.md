@@ -4,7 +4,7 @@
   <img src="docs/pixelbench.png" alt="Pixelbench screenshot">
 </p>
 
-Pixelbench is a local AI image editor for Windows and for Macs with Apple Silicon. It drives a private ComfyUI process that it starts and stops itself, so you get create, edit, inpaint, outpaint and upscale tools on one canvas without building node graphs. Everything runs on your machine. Images and prompts never leave it.
+Pixelbench is a local AI image editor for Windows and for Macs with Apple Silicon. It uses your existing ComfyUI installation and drives a private ComfyUI process that it starts and stops itself, so you get create, edit, inpaint, outpaint and upscale tools on one canvas without building node graphs. Everything runs on your machine. Images and prompts never leave it.
 
 It started as a "just for me" project to streamline my own generative AI workflows, until a few friends wanted it too. It brings together what I found most useful in ComfyUI, Automatic1111 / sd-webui-forge, SwarmUI and InvokeAI: flexible node workflows, a fast prompt-to-image loop with hires fix, a friendly front end on top of ComfyUI and canvas-first editing. All of it sits in an interface laid out like a classic image editor, with tools on the top, settings on the right and your image in the middle. A handful of community extensions are built in, such as LanPaint for inpainting, Ultimate SD Upscale for tiled hires fix and GGUF loaders for quantized models (see [Third-party components](docs/third-party.md)).
 
