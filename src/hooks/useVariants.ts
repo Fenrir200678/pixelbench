@@ -8,7 +8,8 @@ type Action =
   | { type: 'add'; variant: Variant }
   | { type: 'select'; index: number }
   | { type: 'restore'; state: SessionVariants }
-  | { type: 'compare' | 'remove' | 'clear' }
+  | { type: 'remove'; index?: number }
+  | { type: 'compare' | 'clear' }
 
 function reducer(state: typeof initial, action: Action): typeof initial {
   const { items, index, compare } = state
@@ -25,9 +26,11 @@ function reducer(state: typeof initial, action: Action): typeof initial {
     case 'compare':
       return index >= 0 ? { ...state, compare: !compare } : state
     case 'remove': {
-      if (index < 0) return state
-      const remaining = items.filter((_, i) => i !== index)
-      return { items: remaining, index: Math.min(index, remaining.length - 1), compare: false }
+      const target = action.index ?? index
+      if (target < 0 || target >= items.length) return state
+      const remaining = items.filter((_, i) => i !== target)
+      const nextIndex = index < 0 ? -1 : target < index ? index - 1 : Math.min(index, remaining.length - 1)
+      return { items: remaining, index: nextIndex, compare: false }
     }
     case 'clear':
       return initial

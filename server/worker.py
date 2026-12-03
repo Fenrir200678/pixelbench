@@ -64,6 +64,8 @@ def die_with_bridge():
     os._exit(0)
 
 
+from comfy_vram import handle_vram
+
 sys.path.insert(0, str(source))
 sys.path.append(str(root.parent / "python"))
 sys.argv = [str(source / "main.py"), *sys.argv[3:]]
@@ -89,6 +91,7 @@ original_init = main.server.PromptServer.__init__
 def init(server, *args, **kwargs):
     original_init(server, *args, **kwargs)
     server.app.middlewares.insert(0, authenticate)
+    server.app.router.add_get("/pixelbench/vram", handle_vram)
 
 
 main.server.PromptServer.__init__ = init

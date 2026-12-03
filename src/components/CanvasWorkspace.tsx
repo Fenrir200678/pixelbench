@@ -5,12 +5,14 @@ import { AdjustPanel } from './canvas/AdjustPanel.js'
 import { CanvasStage } from './canvas/CanvasStage.js'
 import { CanvasToolbar, ZoomControls } from './canvas/CanvasToolbar.js'
 import type { FrameControls } from './canvas/ToolOptions.js'
+import { TransformPanel } from './canvas/TransformPanel.js'
 import { BackendStatus } from './Topbar.js'
 import { VramMeter } from './VramMeter.js'
-import { VariantActions, VariantStrip, VariantsToggle } from './variants/VariantStrip.js'
-import { seedless } from '../editor/generation.js'
+import { VariantActions, VariantStrip, VariantsToggle, type VariantMenuActions } from './variants/VariantStrip.js'
+import { seedless, type Variant } from '../editor/generation.js'
 import { frameChoices, sizeLabel } from '../editor/geometry.js'
 import type { useAdjustments } from '../hooks/useAdjustments.js'
+import type { useTransform } from '../hooks/useTransform.js'
 import type { Bridge } from '../hooks/useBridge.js'
 import type { useCanvasTools } from '../hooks/useCanvasTools.js'
 import type { useDocument } from '../hooks/useDocument.js'
@@ -21,7 +23,7 @@ import type { Workflow } from '../hooks/useWorkflow.js'
 import type { Drawing, Mask } from '../image/mask.js'
 import { expandedRect } from '../image/pixels.js'
 import type { Viewport } from '../image/viewport.js'
-import type { Tool, Work } from '../types/editor.js'
+import type { Notice, Tool, Work } from '../types/editor.js'
 import type { Rect, Stroke } from '../types/image.js'
 
 type Props = {
@@ -36,7 +38,9 @@ type Props = {
     | 'fileName'
     | 'dirty'
     | 'created'
+    | 'exporting'
     | 'exportFormat'
+    | 'exportFrame'
     | 'commit'
     | 'setMargins'
     | 'setCrop'
@@ -44,14 +48,33 @@ type Props = {
   tools: ReturnType<typeof useCanvasTools>
   workflow: Pick<
     Workflow,
-    'template' | 'measurement' | 'hiresSize' | 'crop' | 'grid' | 'frameRatio' | 'prefs' | 'toggleFrameRatio'
+    | 'template'
+    | 'measurement'
+    | 'hiresSize'
+    | 'crop'
+    | 'grid'
+    | 'frameRatio'
+    | 'prefs'
+    | 'toggleFrameRatio'
+    | 'lockSeed'
   >
   variants: Pick<ReturnType<typeof useVariants>, 'items' | 'index' | 'selected' | 'compare' | 'deselect'>
-  variantActions: Pick<ReturnType<typeof useVariantActions>, 'select' | 'toggleCompare' | 'clear' | 'apply'>
+  variantActions: Pick<
+    ReturnType<typeof useVariantActions>,
+    'select' | 'toggleCompare' | 'clear' | 'apply' | 'setBaseline'
+  >
   adjustments: ReturnType<typeof useAdjustments>
+  transform: ReturnType<typeof useTransform>
   editorGeneration: Pick<
     ReturnType<typeof useEditorGeneration>,
-    'generation' | 'replayProfile' | 'canReplay' | 'variantUpscale' | 'variantDetail' | 'run' | 'maskHelper'
+    | 'generation'
+    | 'replayProfile'
+    | 'canReplay'
+    | 'canReplayVariant'
+    | 'variantUpscale'
+    | 'variantDetail'
+    | 'run'
+    | 'maskHelper'
   >
   bridge: Bridge
   opacity: number
@@ -71,8 +94,11 @@ type Props = {
   toggleConsole: () => void
   toggleVariants: () => void
   toggleAdjust: () => void
+  toggleTransform: () => void
   setDisplayedBaseline: () => void
-  removeVariant: () => void
+  onNotice: Notice
+  copyFrame: (frame: Variant['frame']) => void
+  removeVariant: (index?: number) => void
 }
 
 export function CanvasWorkspace({
@@ -84,6 +110,7 @@ export function CanvasWorkspace({
   variants,
   variantActions,
   adjustments,
+  transform,
   editorGeneration,
   bridge,
   opacity,
@@ -103,14 +130,18 @@ export function CanvasWorkspace({
   toggleConsole,
   toggleVariants,
   toggleAdjust,
+  toggleTransform,
   setDisplayedBaseline,
+  onNotice,
+  copyFrame,
   removeVariant
 }: Props) {
   const { t } = useTranslation()
   const [zoom, setZoom] = useState(1)
   const { work, mask, drawing } = document
   const { pan, space, frameMode, eraser, paintBrush, brushColor, brushSize, showMask } = tools
-  const { generation, replayProfile, canReplay, variantUpscale, variantDetail, run } = editorGeneration
+  const { generation, replayProfile, canReplay, canReplayVariant, variantUpscale, variantDetail, run } =
+    editorGeneration
   const { template, measurement, hiresSize } = workflow
   const { status } = bridge
   const candidate = variants.selected
@@ -170,6 +201,18 @@ export function CanvasWorkspace({
     if (tool === 'inpaint' && helper.smart && !stroke.color) helper.snap(stroke, work.strokes)
   }
 
+  const menuActions: VariantMenuActions = {
+    canSave: !document.exporting,
+    canReplay: canReplayVariant,
+    onApply: (variant) => variantActions.apply(variant),
+    onSave: (variant) => void document.exportFrame(variant.frame),
+    onCopy: (variant) => copyFrame(variant.frame),
+    onBaseline: (variant) => variantActions.setBaseline(variant.frame),
+    onUseSeed: (seed) => workflow.lockSeed(seed),
+    onReplay: (variant) => run(variant),
+    onRemove: (index) => removeVariant(index)
+  }
+
   return (
     <Workspace
       fileName={document.fileName}
@@ -183,7 +226,11 @@ export function CanvasWorkspace({
       zoomControls={<ZoomControls zoom={zoom} onZoom={zoomCanvas} onFit={fit} />}
       backendStatus={
         <>
-          <VramMeter enabled={bridge.status?.state === 'ready'} />
+          <VramMeter
+            enabled={bridge.status?.state === 'ready'}
+            canFree={bridge.status?.state === 'ready' && bridge.status.mode === 'managed' && !generation.running}
+            onNotice={onNotice}
+          />
           <BackendStatus bridge={bridge} onSettings={openSettings} />
         </>
       }
@@ -195,6 +242,7 @@ export function CanvasWorkspace({
           baseline={work?.start}
           status={status}
           onSelect={variantActions.select}
+          menuActions={menuActions}
           source={
             work && showStrip
               ? {
@@ -216,7 +264,14 @@ export function CanvasWorkspace({
         work={blank ? undefined : work}
         original={document.original}
         preview={blank ? undefined : adjustments.preview}
-        overlay={adjustments.open && !blank && <AdjustPanel adjustments={adjustments} />}
+        overlay={
+          !blank && (
+            <>
+              {adjustments.open && <AdjustPanel adjustments={adjustments} />}
+              {transform.open && <TransformPanel transform={transform} />}
+            </>
+          )
+        }
         createSize={blank ? measurement?.effective : undefined}
         candidate={candidate?.frame}
         compareSource={comparing ? (candidate?.before ?? candidate?.prepared.source) : undefined}
@@ -229,13 +284,18 @@ export function CanvasWorkspace({
         stageMode={stageMode}
         tool={tool}
         crop={workflow.crop}
+        transformCrop={
+          transform.open && transform.rect
+            ? { rect: transform.rect, ratio: transform.ratio, onChange: transform.setCropRect }
+            : undefined
+        }
         grid={workflow.grid}
         frameRatio={workflow.frameRatio}
         frameMode={frameMode}
         mask={mask}
         drawing={create ? undefined : drawing}
         brushColor={paintBrush && drawing && !create ? brushColor : undefined}
-        pan={pan || space}
+        pan={transform.open ? space : pan || space}
         eraser={eraser}
         brushSize={brushSize}
         opacity={opacity}
@@ -257,7 +317,7 @@ export function CanvasWorkspace({
       <CanvasToolbar
         tool={tool}
         loaded={loaded}
-        pan={pan || space}
+        pan={transform.open ? space : pan || space}
         frameMode={canFrame && (tool === 'outpaint' ? !paintBrush || !drawing : frameMode) && !pan && !space}
         canFrame={canFrame}
         painting={!candidate && !frameMode && !pan && !space}
@@ -272,7 +332,9 @@ export function CanvasWorkspace({
         brushSize={brushSize}
         canAdjust={canAdjust}
         adjusting={adjustments.open}
+        transforming={transform.open}
         onAdjust={toggleAdjust}
+        onTransform={toggleTransform}
         onPan={tools.togglePan}
         onFrame={tools.toggleFrame}
         onEraser={tools.chooseEraser}
@@ -301,14 +363,18 @@ export function CanvasWorkspace({
             <VariantActions
               selected={Boolean(candidate)}
               canReplay={canReplay}
+              canSave={!document.exporting}
               quickUpscale={variantUpscale}
               quickDetail={variantDetail}
               onReplay={() => {
                 if (candidate) run(candidate)
               }}
+              onSave={() => {
+                if (candidate) void document.exportFrame(candidate.frame)
+              }}
               onDismiss={variants.deselect}
-              onRemove={removeVariant}
-              onApply={variantActions.apply}
+              onRemove={() => removeVariant()}
+              onApply={() => variantActions.apply()}
             />
           )
         }

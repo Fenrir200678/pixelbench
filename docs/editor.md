@@ -151,13 +151,19 @@ The **Face swap** section appears in **Create**, **Edit**, **Inpaint** and **Out
 
 **A** shows or hides the adjustments panel: brightness, contrast, saturation, hue, temperature, blur, sharpness and levels with a live histogram. **V** shows or hides the adjustment preview. Double-click a slider to reset it. With a mask, adjustments apply only to the masked area.
 
+## Image transformations
+
+**T** (or the **Transform** button next to adjustments) opens the transform panel for lossless 90° rotation (left/right), horizontal or vertical flipping, and interactive cropping (with Free, Original, 1:1, 4:3, 3:2 and 16:9 ratio presets, plus a button or repeat-click to swap between landscape and portrait). Each rotation, flip or crop is recorded as a single undoable step.
+
 ## Variants and compare
 
-- Every job adds a variant to the strip under the canvas. Right-click a variant for actions.
+- Every job adds a variant to the strip under the canvas. Right-click a variant for a context menu (Apply, Save variant, Copy image, Set as starting image, Use seed, Run again, Remove).
+- **Count** under **Render** generates 1 to 8 variants in sequence. With a locked seed, the seed increments by 1 for each variant; otherwise each variant uses a fresh random seed.
 - **Left/Right arrow** switches between variants at the same zoom.
 - **V** splits the canvas into before and after. Drag the divider, or move it with the arrow keys when its handle has focus.
 - The **Source** card at the start of the strip shows the open image that the next job starts from, in every mode. Click it to show it on the canvas. A variant only becomes the source through **Apply** or **Set as starting image**. In Create without Img2Img the card is dimmed, because the source is not used there. A click still shows the image until you pick a variant or press **Esc**.
 - **Apply** (or **Enter**) sets the working state. **Set as starting image** (canvas controls or **S**) uses the shown image for further jobs and starts with an empty mask. The variants stay available. **Ctrl+Z** undoes both actions.
+- The **Save variant** icon in the canvas toolbar downloads the selected variant directly without replacing the working image.
 - The circular arrow runs a job again with its original inputs, effective settings, model paths and seed.
 - **Delete** removes a variant. **Shift+D** deletes all variants and **Shift+V** shows or hides the strip.
 
@@ -166,8 +172,14 @@ The **Face swap** section appears in **Create**, **Edit**, **Inpaint** and **Out
 - The mouse wheel zooms around the pointer. **-** and **+** zoom in steps, **0** resets to 100 % and **F** fits the view.
 - **G** toggles the hand tool. The middle mouse button or **Space** plus dragging pans temporarily.
 - **Effective** shows the generation grid before you start. The original image size or the set outpaint frame determines the export.
+- The **Free VRAM** button next to the VRAM meter in the status bar unloads models from ComfyUI immediately.
 
 Under **Size** you can set frame size and render resolution separately. The lock next to each size keeps the aspect ratio. You can move the frame on the canvas. Under **Render**, the seed lock enables manual entry. With the lock open, a random seed is used per run.
+
+## Clipboard
+
+- **Ctrl+V** pastes an image from the clipboard into the editor.
+- **Ctrl+C** (or the **Copy image** button in the top bar) copies the currently displayed image to the clipboard as a PNG.
 
 ## Lightbox
 
@@ -192,7 +204,7 @@ The **Console** in the footer (**Shift+C**) shows timestamps, running nodes, pha
 ## Sessions, files and export
 
 - The editor keeps undo history in memory. Session backups, including images and masks, are stored locally under `.runtime/editor-session`. Backend settings are saved in `.settings.json`; defaults and presets are saved in the browser.
-- Export downloads a file with a new name. Inputs are PNG (up to 8 bits per channel), JPEG and WebP, up to 8192 px per side and 24 MP. PNG export has 8 bits per channel and contains every pixel of the working size. Metadata and color profiles of the input are left out, but generation data can be stored in exported PNGs (see Settings → Export).
+- Export downloads a file with a new name. Inputs are PNG (up to 8 bits per channel), JPEG and WebP, up to 8192 px per side and 24 MP. Exports support PNG, JPEG and WebP (WebP keeps alpha transparency). PNG export has 8 bits per channel and contains every pixel of the working size. Metadata and color profiles of the input are left out, but generation data can be stored in exported PNGs (see Settings → Export).
 - Starting a new image ends the previous editing session.
 - When you close or leave the tab with an unexported applied result, the browser shows its native warning after you interacted with the page.
 

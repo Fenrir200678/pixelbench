@@ -39,8 +39,9 @@ function PresetMenu({ workflow }: { workflow: Workflow }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [renaming, setRenaming] = useState<string>()
   const root = useRef<HTMLDivElement>(null)
-  const { profile, preset, presets, activatePreset, savePreset, saveDefault } = workflow
+  const { profile, preset, presets, activatePreset, savePreset, deletePreset, renamePreset, saveDefault } = workflow
   const names = Object.keys(presets)
 
   useEffect(() => {
@@ -84,15 +85,30 @@ function PresetMenu({ workflow }: { workflow: Workflow }) {
         <div className="menu" role="menu" aria-label={t('Presets')}>
           {names.length ? (
             names.map((name) => (
-              <button
-                key={name}
-                type="button"
-                role="menuitemradio"
-                aria-checked={name === preset}
-                onClick={() => run(() => activatePreset(name))}
-              >
-                {name}
-              </button>
+              <div key={name} className="preset-item">
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={name === preset}
+                  onClick={() => run(() => activatePreset(name))}
+                >
+                  <span>{name}</span>
+                </button>
+                <Button
+                  className="quiet icon preset-action"
+                  icon="rename"
+                  aria-label={t('Preset umbenennen')}
+                  title={t('Umbenennen')}
+                  onClick={() => run(() => setRenaming(name))}
+                />
+                <Button
+                  className="quiet icon preset-action"
+                  icon="trash"
+                  aria-label={t('Preset löschen')}
+                  title={t('Löschen')}
+                  onClick={() => run(() => deletePreset(name))}
+                />
+              </div>
             ))
           ) : (
             <p className="menu-empty">{t('Noch keine Presets für dieses Profil.')}</p>
@@ -106,12 +122,32 @@ function PresetMenu({ workflow }: { workflow: Workflow }) {
           </button>
         </div>
       )}
-      {saving && <PresetDialog onClose={() => setSaving(false)} onSave={savePreset} />}
+      {saving && (
+        <PresetDialog title={t('Parameter-Preset speichern')} onClose={() => setSaving(false)} onSave={savePreset} />
+      )}
+      {renaming !== undefined && (
+        <PresetDialog
+          title={t('Preset umbenennen')}
+          initialName={renaming}
+          onClose={() => setRenaming(undefined)}
+          onSave={(next) => renamePreset(renaming, next)}
+        />
+      )}
     </div>
   )
 }
 
-function PresetDialog({ onClose, onSave }: { onClose: () => void; onSave: (name: string) => void }) {
+function PresetDialog({
+  title,
+  initialName = '',
+  onClose,
+  onSave
+}: {
+  title: string
+  initialName?: string
+  onClose: () => void
+  onSave: (name: string) => void
+}) {
   const { t } = useTranslation()
   return (
     <Modal id="preset-dialog" onClose={onClose}>
@@ -125,15 +161,18 @@ function PresetDialog({ onClose, onSave }: { onClose: () => void; onSave: (name:
           onClose()
         }}
       >
-        <DialogHeading
-          dialog="preset-dialog"
-          closeId="preset-close"
-          title={t('Parameter-Preset speichern')}
-          onClose={onClose}
-        />
+        <DialogHeading dialog="preset-dialog" closeId="preset-close" title={title} onClose={onClose} />
         <label className="stack">
           <span>{t('Name')}</span>
-          <input id="preset-name" name="name" type="text" maxLength={60} required autoFocus />
+          <input
+            id="preset-name"
+            name="name"
+            type="text"
+            defaultValue={initialName}
+            maxLength={60}
+            required
+            autoFocus
+          />
         </label>
         <footer className="dialog-actions">
           <Button type="submit" className="primary">

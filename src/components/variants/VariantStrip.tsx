@@ -1,12 +1,25 @@
 import { useTranslation } from 'react-i18next'
-import { useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type Ref } from 'react'
 import { seedless, type Variant } from '../../editor/generation.js'
 import { sizeLabel } from '../../editor/geometry.js'
 import { applyVariantKey, clearVariantsKey, toggleVariantsKey } from '../../editor/tools.js'
 import type { Status } from '../../types/api.js'
 import type { Frame } from '../../types/image.js'
 import { Button } from '../../ui/Button.js'
+import { Icon } from '../../ui/Icon.js'
 import { Thumbnail } from '../../ui/Thumbnail.js'
+
+export type VariantMenuActions = {
+  canSave: boolean
+  canReplay: (variant: Variant) => boolean
+  onApply: (variant: Variant) => void
+  onSave: (variant: Variant) => void
+  onCopy: (variant: Variant) => void
+  onBaseline: (variant: Variant) => void
+  onUseSeed: (seed: number) => void
+  onReplay: (variant: Variant) => void
+  onRemove: (index: number) => void
+}
 
 function VariantCard({
   item,
@@ -15,7 +28,8 @@ function VariantCard({
   baseline,
   status,
   buttonRef,
-  onSelect
+  onSelect,
+  onContextMenu
 }: {
   item: Variant
   index: number
@@ -24,6 +38,7 @@ function VariantCard({
   status?: Status
   buttonRef?: Ref<HTMLButtonElement>
   onSelect: (index: number) => void
+  onContextMenu?: (event: MouseEvent<HTMLButtonElement>, index: number) => void
 }) {
   const { t } = useTranslation()
   const run = item.prepared.request
@@ -50,6 +65,7 @@ function VariantCard({
       style={{ aspectRatio: ratio }}
       ref={buttonRef}
       onClick={() => onSelect(index)}
+      onContextMenu={onContextMenu ? (event) => onContextMenu(event, index) : undefined}
     >
       <Thumbnail frame={item.frame} />
       <span className="variant-index" aria-hidden="true">
@@ -195,18 +211,22 @@ type QuickAction = { label: string; disabled: boolean; run: () => void }
 export function VariantActions({
   selected,
   canReplay,
+  canSave,
   quickUpscale,
   quickDetail,
   onReplay,
+  onSave,
   onDismiss,
   onRemove,
   onApply
 }: {
   selected: boolean
   canReplay: boolean
+  canSave: boolean
   quickUpscale?: QuickAction
   quickDetail?: QuickAction
   onReplay: () => void
+  onSave: () => void
   onDismiss: () => void
   onRemove: () => void
   onApply: () => void
@@ -222,6 +242,15 @@ export function VariantActions({
         aria-label={t('Mit diesen Einstellungen erneut ausführen')}
         disabled={!canReplay}
         onClick={onReplay}
+      />
+      <Button
+        id="save-variant"
+        className="icon"
+        icon="save"
+        title={t('Variante speichern')}
+        aria-label={t('Variante speichern')}
+        disabled={!selected || !canSave}
+        onClick={onSave}
       />
       <Button
         id="dismiss-preview"
@@ -283,6 +312,117 @@ export function VariantActions({
   )
 }
 
+function VariantContextMenu({
+  variant,
+  index,
+  x,
+  y,
+  actions,
+  onClose
+}: {
+  variant: Variant
+  index: number
+  x: number
+  y: number
+  actions: VariantMenuActions
+  onClose: () => void
+}) {
+  const { t } = useTranslation()
+  const menuRef = useRef<HTMLDivElement>(null)
+  const [position, setPosition] = useState({ left: x, top: y })
+
+  useLayoutEffect(() => {
+    const el = menuRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    const margin = 8
+    const left = Math.max(margin, Math.min(x, window.innerWidth - rect.width - margin))
+    const top = Math.max(margin, Math.min(y, window.innerHeight - rect.height - margin))
+    setPosition({ left, top })
+  }, [x, y])
+
+  useEffect(() => {
+    const outside = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) onClose()
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onClose()
+      }
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    window.addEventListener('resize', onClose)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', escape)
+      window.removeEventListener('resize', onClose)
+    }
+  }, [onClose])
+
+  const run = (fn: () => void) => {
+    onClose()
+    fn()
+  }
+  const hasSeed = !seedless(variant.prepared.request)
+  return (
+    <div
+      ref={menuRef}
+      className="menu variant-context-menu"
+      role="menu"
+      aria-label={t('Variante ') + (index + 1)}
+      style={{ left: position.left, top: position.top }}
+    >
+      <button type="button" role="menuitem" onClick={() => run(() => actions.onApply(variant))}>
+        <Icon name="check" />
+        <span>{t('Übernehmen')}</span>
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        disabled={!actions.canSave}
+        onClick={() => run(() => actions.onSave(variant))}
+      >
+        <Icon name="save" />
+        <span>{t('Variante speichern')}</span>
+      </button>
+      <button type="button" role="menuitem" onClick={() => run(() => actions.onCopy(variant))}>
+        <Icon name="copy" />
+        <span>{t('Bild kopieren')}</span>
+      </button>
+      <button type="button" role="menuitem" onClick={() => run(() => actions.onBaseline(variant))}>
+        <Icon name="baseline" />
+        <span>{t('Als Startbild setzen')}</span>
+      </button>
+      {hasSeed && (
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => run(() => actions.onUseSeed(variant.prepared.request.seed))}
+        >
+          <Icon name="lock" />
+          <span>{t('Seed übernehmen')}</span>
+        </button>
+      )}
+      <button
+        type="button"
+        role="menuitem"
+        disabled={!actions.canReplay(variant)}
+        onClick={() => run(() => actions.onReplay(variant))}
+      >
+        <Icon name="repeat" />
+        <span>{t('Erneut ausführen')}</span>
+      </button>
+      <hr />
+      <button type="button" role="menuitem" onClick={() => run(() => actions.onRemove(index))}>
+        <Icon name="trash" />
+        <span>{t('Entfernen')}</span>
+      </button>
+    </div>
+  )
+}
+
 export function VariantStrip({
   items,
   selected,
@@ -290,6 +430,7 @@ export function VariantStrip({
   baseline,
   status,
   onSelect,
+  menuActions,
   pending,
   source
 }: {
@@ -299,6 +440,7 @@ export function VariantStrip({
   baseline?: Frame
   status?: Status
   onSelect: (index: number) => void
+  menuActions?: VariantMenuActions
   /** Progress of a running generation, shown as a placeholder card. */
   pending?: { progress?: number; preview?: string }
   /** The open image the next job starts from. */
@@ -306,6 +448,7 @@ export function VariantStrip({
 }) {
   const { t } = useTranslation()
   const activeCard = useRef<HTMLButtonElement>(null)
+  const [contextMenu, setContextMenu] = useState<{ index: number; x: number; y: number }>()
   useLayoutEffect(() => {
     activeCard.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [selected, items, source?.frame])
@@ -314,6 +457,7 @@ export function VariantStrip({
   useLayoutEffect(() => {
     if (rendering) strip.current?.scrollTo({ left: strip.current.scrollWidth })
   }, [rendering])
+  const menuVariant = contextMenu ? items[contextMenu.index] : undefined
 
   return (
     <section
@@ -322,7 +466,13 @@ export function VariantStrip({
       aria-label={t('Varianten')}
       hidden={!items.length && !pending && !source}
     >
-      <div id="variant-strip" ref={strip} className="variant-strip" aria-label={t('Vorschläge auswählen')}>
+      <div
+        id="variant-strip"
+        ref={strip}
+        className="variant-strip"
+        aria-label={t('Vorschläge auswählen')}
+        onScroll={() => setContextMenu(undefined)}
+      >
         {source && (
           <SourceCard frame={source.frame} shown={source.shown} unused={source.unused} onShow={source.onShow} />
         )}
@@ -336,10 +486,28 @@ export function VariantStrip({
             status={status}
             buttonRef={i === index || (index < 0 && item.frame === source?.frame) ? activeCard : undefined}
             onSelect={onSelect}
+            onContextMenu={
+              menuActions
+                ? (event, cardIndex) => {
+                    event.preventDefault()
+                    setContextMenu({ index: cardIndex, x: event.clientX, y: event.clientY })
+                  }
+                : undefined
+            }
           />
         ))}
         {pending && <PendingCard progress={pending.progress} preview={pending.preview} />}
       </div>
+      {menuActions && menuVariant && contextMenu && (
+        <VariantContextMenu
+          variant={menuVariant}
+          index={contextMenu.index}
+          x={contextMenu.x}
+          y={contextMenu.y}
+          actions={menuActions}
+          onClose={() => setContextMenu(undefined)}
+        />
+      )}
     </section>
   )
 }

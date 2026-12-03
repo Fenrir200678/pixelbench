@@ -15,12 +15,14 @@ type Props = {
   canUndo: boolean
   canRedo: boolean
   canExport: boolean
+  canCopy: boolean
   exportLabel: string
   openDisabled: boolean
   newDisabled: boolean
   onNew: () => void
   onOpen: () => void
   onExport: () => void
+  onCopy: () => void
   onUndo: () => void
   onRedo: () => void
   onSettings: () => void
@@ -37,12 +39,14 @@ export function Topbar({
   canUndo,
   canRedo,
   canExport,
+  canCopy,
   exportLabel,
   openDisabled,
   newDisabled,
   onNew,
   onOpen,
   onExport,
+  onCopy,
   onUndo,
   onRedo,
   onSettings,
@@ -92,6 +96,16 @@ export function Topbar({
             title={`${exportLabel} (${exportKey.replace('Shift+', t('Umschalt') + '+')})`}
             disabled={!canExport}
             onClick={onExport}
+          />
+          <Button
+            id="copy-image"
+            className="quiet icon"
+            icon="copy"
+            aria-label={t('Bild kopieren')}
+            aria-keyshortcuts="Ctrl+C"
+            title={t('Bild in die Zwischenablage kopieren ({{mod}}+C)', { mod: modKey(t) })}
+            disabled={!canCopy}
+            onClick={onCopy}
           />
         </div>
         <div className="topbar-group history" role="group" aria-label={t('Verlauf')}>

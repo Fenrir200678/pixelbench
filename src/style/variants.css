@@ -177,3 +177,23 @@
   border-radius: var(--radius-round);
   background: var(--border-hover);
 }
+.variant-context-menu {
+  position: fixed;
+  top: auto;
+  right: auto;
+  min-width: 200px;
+}
+.variant-context-menu > button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.variant-context-menu > button:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.variant-context-menu > button svg {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  color: var(--text-tertiary);
+}

@@ -3,7 +3,7 @@ import type { Frame } from '../types/image.js'
 import { canvas, context2d, surface } from './canvas.js'
 import { validSize } from './pixels.js'
 
-export type ExportFormat = 'png' | 'jpg'
+export type ExportFormat = 'png' | 'jpg' | 'webp'
 
 // Reads the raw RGBA response of the bridge's PNG decoder.
 export async function frameFromRawResponse(response: Response): Promise<Frame> {
@@ -35,19 +35,25 @@ export async function importImage(file: Blob): Promise<Frame> {
 }
 
 export async function exportImage(frame: Frame, format: ExportFormat, quality = 0.95) {
-  if (format === 'jpg') {
+  if (format === 'jpg' || format === 'webp') {
     const output = canvas(frame.w, frame.h)
     const context = context2d(output)
-    context.fillStyle = '#fff'
-    context.fillRect(0, 0, frame.w, frame.h)
+    if (format === 'jpg') {
+      context.fillStyle = '#fff'
+      context.fillRect(0, 0, frame.w, frame.h)
+    }
     context.drawImage(surface(frame), 0, 0)
+    const mime = format === 'jpg' ? 'image/jpeg' : 'image/webp'
     return new Promise<Blob>((resolve, reject) => {
       output.toBlob(
         (blob) => {
-          if (blob?.type === 'image/jpeg') resolve(blob)
-          else reject(new Error('JPG konnte nicht erzeugt werden.'))
+          if (blob?.type === mime) resolve(blob)
+          else
+            reject(
+              new Error(format === 'jpg' ? 'JPG konnte nicht erzeugt werden.' : 'WebP konnte nicht erzeugt werden.')
+            )
         },
-        'image/jpeg',
+        mime,
         quality
       )
     })
@@ -62,6 +68,15 @@ export async function exportImage(frame: Frame, format: ExportFormat, quality = 
   })
   if (!response.ok) throw new Error(await errorOf(response))
   return response.blob()
+}
+
+export async function copyImageToClipboard(frame: Frame) {
+  if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
+    throw new Error('Zwischenablage wird in diesem Browser nicht unterstützt.')
+  }
+  const blob = await exportImage(frame, 'png')
+  const png = blob.type === 'image/png' ? blob : new Blob([blob], { type: 'image/png' })
+  await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
 }
 
 export function asBase64(c: HTMLCanvasElement) {

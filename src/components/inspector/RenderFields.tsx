@@ -113,7 +113,7 @@ export function SamplingFields({ workflow }: { workflow: Workflow }) {
 
 export function RenderFields({ workflow }: { workflow: Workflow }) {
   const { t } = useTranslation()
-  const { profile, parameters, prefs, seedValue, toggleSeed, updatePrefs } = workflow
+  const { profile, parameters, prefs, seedValue, toggleSeed, updatePrefs, batchCount, setBatchCount } = workflow
   const fields = profile?.parameters ?? {}
   const fixed = profile?.fixed ?? {}
   const locked = prefs.seedMode === 'fixed'
@@ -127,7 +127,8 @@ export function RenderFields({ workflow }: { workflow: Workflow }) {
       : undefined
   const summary = [
     steps !== undefined && t('{{count}} Steps', { count: steps }),
-    locked && seedValue !== undefined ? t('Seed {{seed}}', { seed: seedValue }) : t('Seed zufällig')
+    locked && seedValue !== undefined ? t('Seed {{seed}}', { seed: seedValue }) : t('Seed zufällig'),
+    batchCount > 1 && t('{{count}}×', { count: batchCount })
   ]
     .filter(Boolean)
     .join(' · ')
@@ -185,6 +186,18 @@ export function RenderFields({ workflow }: { workflow: Workflow }) {
             onChange={(variance) => updatePrefs({ variance })}
           />
         )}
+        <NumberField
+          id="batch-count"
+          label={t('Anzahl')}
+          title={t('Anzahl der Varianten, die nacheinander erzeugt werden')}
+          value={batchCount}
+          min={1}
+          max={8}
+          step={1}
+          row
+          slider
+          onChange={setBatchCount}
+        />
       </div>
     </CollapsibleSection>
   )

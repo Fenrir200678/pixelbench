@@ -137,6 +137,10 @@ All notable changes to Pixelbench. Versions follow [Semantic Versioning](https:/
 
 First public beta.
 
+[0.8.0-beta.1]: https://github.com/Fenrir200678/pixelbench/releases/tag/v0.8.0-beta.1
+[0.7.0-beta.1]: https://github.com/Fenrir200678/pixelbench/releases/tag/v0.7.0-beta.1
+[0.6.0-beta.1]: https://github.com/Fenrir200678/pixelbench/releases/tag/v0.6.0-beta.1
+[0.5.0-beta.1]: https://github.com/Fenrir200678/pixelbench/releases/tag/v0.5.0-beta.1
 [0.4.0-beta.1]: https://github.com/Fenrir200678/pixelbench/releases/tag/v0.4.0-beta.1
 [0.3.0-beta.1]: https://github.com/Fenrir200678/pixelbench/releases/tag/v0.3.0-beta.1
 [0.2.0-beta.1]: https://github.com/Fenrir200678/pixelbench/releases/tag/v0.2.0-beta.1

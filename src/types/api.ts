@@ -146,9 +146,12 @@ export type Status = {
   device?: string
   version?: string
 }
+export type VramModelKind = 'diffusion' | 'text_encoder' | 'vae' | 'controlnet' | 'upscaler' | 'other'
+export type VramModel = { kind: VramModelKind; name: string; loaded: number; total: number }
 /** Live memory of the GPU in bytes. reserved is the part PyTorch in ComfyUI holds. */
 export type Vram =
-  { available: false } | { available: true; name: string; total: number; free: number; reserved: number }
+  | { available: false }
+  | { available: true; name: string; total: number; free: number; reserved: number; models?: VramModel[] }
 export type Config = {
   mode: 'managed' | 'external'
   address: string

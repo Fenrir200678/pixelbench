@@ -99,6 +99,7 @@ export const settingsEnglish: Record<string, string> = {
   // Export
   Dateiformat: 'File format',
   'JPG-Qualität': 'JPG quality',
+  'WebP-Qualität': 'WebP quality',
   'Höher heißt größere Dateien mit weniger Kompressionsspuren.': 'Higher means larger files with fewer artifacts.',
   'Generierungsdaten speichern': 'Store generation data',
   'Nur bei PNG möglich.': 'Only available for PNG.',

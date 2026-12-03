@@ -77,7 +77,7 @@ const keys: Record<keyof Preferences, string> = {
 
 function sanitize<K extends keyof Preferences>(key: K, value: unknown): Preferences[K] {
   const fallback = defaults[key]
-  if (key === 'exportFormat') return (value === 'jpg' ? 'jpg' : 'png') as Preferences[K]
+  if (key === 'exportFormat') return (value === 'jpg' || value === 'webp' ? value : 'png') as Preferences[K]
   if (key === 'timeFormat') return (value === '12h' || value === '24h' ? value : fallback) as Preferences[K]
   const range = key === 'jpgQuality' ? jpgQualityRange : key === 'sessionSaveDelay' ? sessionSaveDelayRange : undefined
   if (range) {

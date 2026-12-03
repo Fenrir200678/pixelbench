@@ -190,5 +190,6 @@ export const bridgeGerman: Record<string, string> = {
   Balanced: 'Ausgewogen',
   'Prefer VRAM': 'VRAM bevorzugen',
   'Low memory': 'Speichersparend',
-  'Hires fix settings are missing.': 'Hires-Fix-Einstellungen fehlen.'
+  'Hires fix settings are missing.': 'Hires-Fix-Einstellungen fehlen.',
+  'Released ComfyUI VRAM and unloaded models': 'ComfyUI-VRAM freigegeben und Modelle entladen'
 }

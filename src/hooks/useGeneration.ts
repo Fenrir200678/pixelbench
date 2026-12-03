@@ -31,7 +31,10 @@ export function jobStage(prepare: (previous?: Variant) => Prepared | Promise<Pre
   }
 }
 // preview: object URL of the latest live sampling preview.
-type Progress = Pick<Job, 'message' | 'progress' | 'step'> & { preview?: string }
+type Progress = Pick<Job, 'message' | 'progress' | 'step'> & {
+  preview?: string
+  batch?: { current: number; total: number }
+}
 /** Phases of the latest image run, kept after it ends. A run with a hires fix spans two jobs. */
 export type RunHistory = { phases: JobPhase[]; state: 'running' | 'complete' | 'cancelled' | 'error' }
 
@@ -65,6 +68,7 @@ export function useGeneration(
   const [history, setHistory] = useState<RunHistory>()
   // Phases of the jobs of the current run that already ended.
   const finishedPhases = useRef<JobPhase[]>(undefined)
+  const batchRef = useRef<Progress['batch']>(undefined)
   const showPhases = (job: Job) => {
     const done = finishedPhases.current
     if (done) setHistory({ phases: [...done, ...(job.phases ?? [])], state: 'running' })
@@ -119,7 +123,13 @@ export function useGeneration(
       }
       if (!mounted.current) break
       if (!active.cancel || job.stage === 'cancelling')
-        setProgress({ message: job.message, progress: job.progress, step: job.step, preview: previewUrl.current })
+        setProgress({
+          message: job.message,
+          progress: job.progress,
+          step: job.step,
+          preview: previewUrl.current,
+          batch: batchRef.current
+        })
       showPhases(job)
       await pause(430)
       if (!mounted.current) break
@@ -142,6 +152,7 @@ export function useGeneration(
   function finish() {
     if (previewUrl.current) URL.revokeObjectURL(previewUrl.current)
     previewUrl.current = undefined
+    batchRef.current = undefined
     task.current = undefined
     if (!mounted.current) return
     setProgress(undefined)
@@ -150,12 +161,14 @@ export function useGeneration(
     setDetections(undefined)
   }
 
-  // Stages run in order. Each one gets the previous variant, such as the hires fix after a render.
-  async function run(stages: Stage[]) {
-    if (task.current) return
+  // Runs one or more stage pipelines in sequence. Each stage receives the previous variant of its own pipeline.
+  async function runBatch(batches: Stage[][]) {
+    if (task.current || !batches.length) return
+    const total = batches.length
     const active = (task.current = { cancel: false } as Task)
     notice()
-    setProgress({ message: 'Eingaben vorbereiten', progress: 0 })
+    batchRef.current = total > 1 ? { current: 1, total } : undefined
+    setProgress({ message: 'Eingaben vorbereiten', progress: 0, batch: batchRef.current })
     finishedPhases.current = []
     let outcome: RunHistory['state'] = 'complete'
     const runner: Runner = {
@@ -173,12 +186,19 @@ export function useGeneration(
       showDetections: setDetections
     }
     try {
-      let previous: Variant | undefined
-      for (const stage of stages) {
-        const variant = await stage(runner, previous)
-        if (!variant || active.cancel) break
-        onVariant(variant)
-        previous = variant
+      for (let i = 0; i < total; i++) {
+        if (active.cancel) break
+        if (total > 1) {
+          batchRef.current = { current: i + 1, total }
+          setProgress({ message: 'Eingaben vorbereiten', progress: 0, batch: batchRef.current })
+        }
+        let previous: Variant | undefined
+        for (const stage of batches[i]) {
+          const variant = await stage(runner, previous)
+          if (!variant || active.cancel) break
+          onVariant(variant)
+          previous = variant
+        }
       }
       if (!active.cancel) return
       outcome = 'cancelled'
@@ -201,6 +221,11 @@ export function useGeneration(
         onRunEnd?.(outcome)
       }
     }
+  }
+
+  // Stages run in order. Each one gets the previous variant, such as the hires fix after a render.
+  function run(stages: Stage[]) {
+    return runBatch([stages])
   }
 
   // vision: an image the model looks at, with the sides an outpaint extends. The prompt may then be empty.
@@ -233,7 +258,11 @@ export function useGeneration(
     if (!active || active.cancel) return
     active.cancel = true
     setCancelling(true)
-    setProgress((previous) => ({ message: 'Abbruch angefordert', progress: previous?.progress ?? 0 }))
+    setProgress((previous) => ({
+      message: 'Abbruch angefordert',
+      progress: previous?.progress ?? 0,
+      batch: previous?.batch
+    }))
     if (active.path) {
       try {
         await api(active.path + '/cancel', {})
@@ -243,7 +272,7 @@ export function useGeneration(
     }
   }
 
-  return { running, progress, history, cancelling, run, cancel, refining, refine, detections }
+  return { running, progress, history, cancelling, run, runBatch, cancel, refining, refine, detections }
 }
 
 export type Generation = ReturnType<typeof useGeneration>

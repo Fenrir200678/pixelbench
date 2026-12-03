@@ -83,6 +83,7 @@ export function RunPanel({
   notice,
   disabled,
   title,
+  batchCount,
   onRun,
   save
 }: {
@@ -90,6 +91,7 @@ export function RunPanel({
   notice?: { message: string; good: boolean; values?: NoticeValues }
   disabled: boolean
   title: string
+  batchCount?: number
   onRun: () => void
   /** Saves the open image. Sits next to Generate so the result is one click away. */
   save: { disabled: boolean; title: string; onClick: () => void }
@@ -97,6 +99,8 @@ export function RunPanel({
   const { t } = useTranslation()
   const { running, progress, history, refining, cancelling, cancel } = generation
   const detail = useStepDetail(progress?.step)
+  const batchPrefix =
+    progress?.batch && progress.batch.total > 1 ? t('Variante {{current}}/{{total}}', progress.batch) + ' · ' : ''
   return (
     <div className="run-panel">
       <div id="notice" className={'notice' + (notice?.good ? ' good' : '')} role="status" hidden={!notice}>
@@ -105,7 +109,10 @@ export function RunPanel({
       {history && <RunTimeline history={history} />}
       <div id="progress" className="progress" role="status" hidden={!running}>
         <div>
-          <span id="job-state">{appMessage(progress?.message ?? 'Bereite vor …')}</span>
+          <span id="job-state">
+            {batchPrefix}
+            {appMessage(progress?.message ?? 'Bereite vor …')}
+          </span>
           <span id="job-percent">
             {!refining && progress?.progress ? Math.round(progress.progress * 100) + ' %' : ''}
           </span>
@@ -132,7 +139,9 @@ export function RunPanel({
           hidden={running}
           onClick={onRun}
         >
-          <span>{t('Generieren')}</span>
+          <span>
+            {batchCount && batchCount > 1 ? t('Generieren ({{count}}×)', { count: batchCount }) : t('Generieren')}
+          </span>
           <kbd>{modKey(t) + ' ↵'}</kbd>
         </Button>
         <Button

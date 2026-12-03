@@ -144,7 +144,8 @@ export function useWorkspaceActions({
     )
   }
 
-  const removeVariant = () => {
+  const removeVariant = (targetIndex?: number) => {
+    if (targetIndex !== undefined) return variants.dispatch({ type: 'remove', index: targetIndex })
     if (candidate || !document.created || !work) return variants.dispatch({ type: 'remove' })
     if (!confirmDiscard(t('Das erstellte Quellbild löschen?'))) return
     document.close(true)

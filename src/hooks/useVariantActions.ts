@@ -58,26 +58,27 @@ export function useVariantActions({
   const segmentation = (variant: Variant) =>
     variant.mask && [maskStroke(variant.mask, variant.frame.w, variant.frame.h)]
 
-  function apply() {
-    if (candidate && standalone(candidate)) {
-      adoptCreated(candidate.frame, segmentation(candidate))
+  function apply(target?: Variant) {
+    const item = target ?? candidate
+    if (item && standalone(item)) {
+      adoptCreated(item.frame, segmentation(item))
       return
     }
-    if (!candidate || !work) return
+    if (!item || !work) return
     if (
-      candidate.prepared.source !== work.image &&
+      item.prepared.source !== work.image &&
       !confirmDiscard(
         t('Diese Variante basiert auf einem früheren Arbeitsstand. Den aktuellen Stand durch die Vorschau ersetzen?')
       )
     )
       return
-    const { x, y, w, h } = candidate.frame
+    const { x, y, w, h } = item.frame
     const sameBounds = x === work.image.x && y === work.image.y && w === work.image.w && h === work.image.h
-    const segmented = segmentation(candidate)
+    const segmented = segmentation(item)
     commit(
       {
         ...work,
-        image: candidate.frame,
+        image: item.frame,
         drawing: undefined,
         strokes: segmented ?? (sameBounds ? work.strokes : []),
         margins: emptyMargins(),

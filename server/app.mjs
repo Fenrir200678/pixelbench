@@ -5,7 +5,7 @@ import { resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defaults, validateAddress, validateConfig, createWorker, stopWorker, sweepWorkers, request } from './comfy.mjs'
 import { inspect, profiles } from './profiles.mjs'
-import { active, cancel, pruneJobs } from './jobs.mjs'
+import { active, cancel, freeVram, pruneJobs } from './jobs.mjs'
 import { log, readLogs } from './log.mjs'
 import { handlePng, serveStatic } from './app/files.mjs'
 import { badInput, json, notFound, readJson, reject } from './app/http.mjs'
@@ -104,23 +104,55 @@ async function status(fresh = false) {
   }
 }
 
-// Live memory of the first device. ComfyUI reads it fresh on every /system_stats call.
+const vramKinds = new Set(['diffusion', 'text_encoder', 'vae', 'controlnet', 'upscaler', 'other'])
+
+function cleanDeviceName(raw) {
+  return String(raw ?? '')
+    .replace(/^\w+:\d+\s+/, '')
+    .replace(/\s+:\s+\S+$/, '')
+}
+
+function sanitizeModels(raw) {
+  if (!Array.isArray(raw)) return []
+  const models = []
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    if (!vramKinds.has(item.kind) || typeof item.name !== 'string' || !item.name) continue
+    if (!Number.isFinite(item.loaded) || item.loaded <= 0) continue
+    const loaded = Math.round(item.loaded)
+    const total = Number.isFinite(item.total) && item.total >= loaded ? Math.round(item.total) : loaded
+    models.push({ kind: item.kind, name: item.name, loaded, total })
+  }
+  return models
+}
+
+function formatVram(device, models) {
+  if (!(device?.vram_total > 0) || device.type === 'cpu') return { available: false }
+  return {
+    available: true,
+    name: cleanDeviceName(device.name),
+    total: device.vram_total,
+    free: device.vram_free,
+    reserved: device.torch_vram_total ?? 0,
+    ...(models !== undefined ? { models } : {})
+  }
+}
+
+// Live memory of the first device. Managed workers also expose per-model usage via /pixelbench/vram.
 async function vram() {
   const backend = config.mode === 'managed' ? worker : external
   if (changing || !backend || (backend.owned && backend.state !== 'ready')) return { available: false }
   try {
-    const stats = await (await request(backend, '/system_stats', { timeout: 2000 })).json()
-    const device = stats.devices?.[0]
-    if (!(device?.vram_total > 0) || device.type === 'cpu') return { available: false }
-    return {
-      available: true,
-      name: String(device.name ?? '')
-        .replace(/^\w+:\d+\s+/, '')
-        .replace(/\s+:\s+\S+$/, ''),
-      total: device.vram_total,
-      free: device.vram_free,
-      reserved: device.torch_vram_total ?? 0
+    if (backend.owned) {
+      try {
+        const data = await (await request(backend, '/pixelbench/vram', { timeout: 2000 })).json()
+        return formatVram(data.device, sanitizeModels(data.models))
+      } catch (error) {
+        if (error?.http !== 404) return { available: false }
+      }
     }
+    const stats = await (await request(backend, '/system_stats', { timeout: 2000 })).json()
+    return formatVram(stats.devices?.[0])
   } catch {
     return { available: false }
   }
@@ -221,6 +253,14 @@ const server = createServer(async (req, res) => {
       return json(res, 200, await status(url.searchParams.has('refresh')))
     }
     if (req.method === 'GET' && path === '/api/vram') return json(res, 200, await vram())
+    if (req.method === 'POST' && path === '/api/vram/free') {
+      requireSameOrigin(req)
+      if (closing || changing || active) reject('Wait for the current job or backend change to finish.', 409)
+      if (config.mode !== 'managed' || worker?.state !== 'ready')
+        reject('Private ComfyUI is currently unavailable.', 503)
+      await freeVram(worker)
+      return json(res, 200, { ok: true })
+    }
     if (req.method === 'GET' && path.startsWith('/api/yolo/'))
       return await sendYoloModel(res, runtime, path.slice('/api/yolo/'.length))
     if (req.method === 'GET' && path === '/api/logs') {

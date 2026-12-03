@@ -3,7 +3,7 @@ import { useMemo, useReducer, useRef, useState, type RefObject } from 'react'
 import { emptyMargins, sizeLabel, suggestExpansion } from '../editor/geometry.js'
 import { messageOf } from '../helpers/async.js'
 import { exportImage, importImage } from '../image/files.js'
-import { generationOf } from '../editor/frameInfo.js'
+import { generationOf, inheritGeneration } from '../editor/frameInfo.js'
 import { exportFileName } from '../settings/fileName.js'
 import { confirmDiscard, usePreferences } from '../settings/preferences.js'
 import { exportText, withMetadata } from '../metadata/export.js'
@@ -160,9 +160,8 @@ export function useDocument(notice: Notice, activeTool: RefObject<Tool>) {
     }
   }
 
-  async function download() {
-    const frame = work?.image
-    if (!frame || exportPending.current) return
+  async function downloadFrame(frame: Frame, { markSaved = false } = {}) {
+    if (exportPending.current) return
     exportPending.current = true
     setExporting(true)
     try {
@@ -183,7 +182,7 @@ export function useDocument(notice: Notice, activeTool: RefObject<Tool>) {
         exportFormat
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 30_000)
-      dispatch({ type: 'saved', image: frame })
+      if (markSaved) dispatch({ type: 'saved', image: frame })
       notice('{{format}}-Export gestartet · {{size}} px', true, {
         format: exportFormat.toUpperCase(),
         size: sizeLabel(frame.w, frame.h)
@@ -194,6 +193,16 @@ export function useDocument(notice: Notice, activeTool: RefObject<Tool>) {
       exportPending.current = false
       setExporting(false)
     }
+  }
+
+  function download() {
+    const frame = work?.image
+    if (!frame) return Promise.resolve()
+    return downloadFrame(frame, { markSaved: true })
+  }
+
+  function exportFrame(frame: Frame) {
+    return downloadFrame(frame, { markSaved: false })
   }
 
   // Turns a created image into the document. An open document stays in the undo history.
@@ -262,6 +271,7 @@ export function useDocument(notice: Notice, activeTool: RefObject<Tool>) {
     close,
     adopt,
     download,
+    exportFrame,
     travel,
     canUndo: state.past.length > 0,
     canRedo: state.future.length > 0,
@@ -269,6 +279,16 @@ export function useDocument(notice: Notice, activeTool: RefObject<Tool>) {
       const nextMask = painted instanceof Mask ? painted : next.strokes === work?.strokes ? mask : undefined
       const nextDrawing = painted instanceof Drawing ? painted : next.drawing === work?.drawing ? drawing : undefined
       dispatch({ type: 'commit', work: next, mask: nextMask ?? maskFor(next), drawing: drawingFor(next, nextDrawing) })
+    },
+    transform(nextImage: Frame) {
+      if (!work) return
+      const next: Work = {
+        image: inheritGeneration(work.image, nextImage),
+        start: nextImage,
+        strokes: [],
+        margins: emptyMargins()
+      }
+      dispatch({ type: 'commit', work: next, mask: maskFor(next) })
     },
     setMargins(margins: Margins) {
       dispatch({ type: 'margins', margins })

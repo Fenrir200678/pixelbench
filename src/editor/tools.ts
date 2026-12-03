@@ -24,7 +24,8 @@ export const canvasKeys = {
   zoomIn: '+',
   fit: 'F',
   baseline: 'S',
-  adjust: 'A'
+  adjust: 'A',
+  transform: 'T'
 } as const
 
 export const exportKey = 'Shift+S'

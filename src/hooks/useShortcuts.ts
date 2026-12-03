@@ -39,6 +39,7 @@ type Actions = {
   fit: () => void
   setBaseline: () => void
   toggleAdjust: () => void
+  toggleTransform: () => void
   toggleCompare: () => void
   canApply: boolean
   apply: () => void
@@ -52,6 +53,8 @@ type Actions = {
   newImage: () => void
   toggleConsole: () => void
   exportImage: () => void
+  copyImage?: () => void
+  pasteImage?: (file: File) => void
   run: () => void
   travel: (direction: 'undo' | 'redo') => void
 }
@@ -84,6 +87,13 @@ export function useShortcuts(actions: Actions) {
     ) {
       // Escape leaves the field so the shortcuts work again. Open suggestion lists handle it first.
       if (key === 'escape') target.blur()
+      return
+    }
+    if (ctrl && key === 'c' && !event.shiftKey && !event.altKey && !window.getSelection()?.toString()) {
+      if (actions.copyImage) {
+        event.preventDefault()
+        actions.copyImage()
+      }
       return
     }
     if (ctrl && (key === 'z' || key === 'y')) {
@@ -122,6 +132,7 @@ export function useShortcuts(actions: Actions) {
     else if (shortcut === canvasKeys.smartBrush && actions.canSmartBrush && !event.repeat) actions.toggleSmartBrush()
     else if (shortcut === canvasKeys.baseline && actions.canSetBaseline && !event.repeat) actions.setBaseline()
     else if (shortcut === canvasKeys.adjust && actions.canAdjust && !event.repeat) actions.toggleAdjust()
+    else if (shortcut === canvasKeys.transform && actions.canAdjust && !event.repeat) actions.toggleTransform()
     else if (shortcut === exportKey && !event.repeat) actions.exportImage()
     else if (shortcut === canvasKeys.brush && !event.repeat) actions.selectBrush(true)
     else if (shortcut === canvasKeys.maskBrush && actions.tool === 'inpaint' && !event.repeat)
@@ -149,11 +160,31 @@ export function useShortcuts(actions: Actions) {
     }
   })
   const releaseSpace = useEffectEvent(() => actions.setSpace(false))
+  const onPaste = useEffectEvent((event: ClipboardEvent) => {
+    if (event.defaultPrevented || document.querySelector('dialog[open]')) return
+    const target = event.target
+    if (
+      target instanceof HTMLElement &&
+      (target.matches('input:not([type="range"], [type="checkbox"]), textarea, select') || target.isContentEditable)
+    )
+      return
+    const items = event.clipboardData?.items
+    if (!items) return
+    for (const item of items) {
+      if (!item.type.startsWith('image/')) continue
+      const file = item.getAsFile()
+      if (!file) continue
+      event.preventDefault()
+      actions.pasteImage?.(file)
+      return
+    }
+  })
 
   useEffect(() => {
     const listeners = new AbortController()
     const options = { signal: listeners.signal }
     window.addEventListener('keydown', keyDown, options)
+    window.addEventListener('paste', onPaste, options)
     window.addEventListener(
       'keyup',
       (event) => {

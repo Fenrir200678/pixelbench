@@ -38,6 +38,7 @@ export function ExportSection() {
   const preferences = usePreferences()
   const input = useRef<HTMLInputElement>(null)
   const [pattern, setPattern] = useState(preferences.fileName)
+  const png = preferences.exportFormat === 'png'
   const jpg = preferences.exportFormat === 'jpg'
 
   function changePattern(value: string) {
@@ -68,15 +69,16 @@ export function ExportSection() {
             value={preferences.exportFormat}
             options={[
               { value: 'png', label: 'PNG' },
-              { value: 'jpg', label: 'JPG' }
+              { value: 'jpg', label: 'JPG' },
+              { value: 'webp', label: 'WebP' }
             ]}
             onChange={(format) => setPreference('exportFormat', format)}
           />
         </SettingRow>
-        {jpg && (
+        {!png && (
           <SettingRow
             id="config-jpg-quality"
-            label={t('JPG-Qualität')}
+            label={jpg ? t('JPG-Qualität') : t('WebP-Qualität')}
             note={t('Höher heißt größere Dateien mit weniger Kompressionsspuren.')}
           >
             <div className="setting-inline">
@@ -99,7 +101,7 @@ export function ExportSection() {
           id="config-export-metadata"
           label={t('Generierungsdaten speichern')}
           note={
-            jpg
+            !png
               ? t('Nur bei PNG möglich.')
               : t('Prompt, Seed und Einstellungen im PNG, lesbar für Forge, ComfyUI-Tools und Pixelbench.')
           }
@@ -107,8 +109,8 @@ export function ExportSection() {
           <Toggle
             id="config-export-metadata"
             aria-describedby="config-export-metadata-note"
-            checked={preferences.exportMetadata && !jpg}
-            disabled={jpg}
+            checked={preferences.exportMetadata && png}
+            disabled={!png}
             onChange={(value) => setPreference('exportMetadata', value)}
           />
         </SettingRow>

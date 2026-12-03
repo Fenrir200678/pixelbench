@@ -11,6 +11,7 @@ import { exportKey } from './editor/tools.js'
 import { outpaintSides, referenceImage } from './editor/generation.js'
 import { fitView, suggestExpansion } from './editor/geometry.js'
 import { useAdjustments } from './hooks/useAdjustments.js'
+import { useTransform } from './hooks/useTransform.js'
 import { useBridge } from './hooks/useBridge.js'
 import { useUpdates } from './hooks/useUpdates.js'
 import { useCanvasTools } from './hooks/useCanvasTools.js'
@@ -29,9 +30,12 @@ import { useControlNet } from './hooks/useControlNet.js'
 import { useInspection } from './hooks/useInspection.js'
 import { useSendSettings } from './hooks/useSendSettings.js'
 import { useWorkspaceActions } from './hooks/useWorkspaceActions.js'
+import { messageOf } from './helpers/async.js'
+import { copyImageToClipboard } from './image/files.js'
 import type { Viewport } from './image/viewport.js'
 import type { Workspace } from './editor/session/workspace.js'
 import type { Notice, NoticeValues, Tool } from './types/editor.js'
+import type { Frame } from './types/image.js'
 import { ResizableLayout, ResizeHandle } from './ui/ResizableLayout.js'
 import { announceRunEnd } from './settings/notify.js'
 import { usePreferences } from './settings/preferences.js'
@@ -91,6 +95,18 @@ export function EditorApp() {
     notice
   })
   const adjustments = useAdjustments({ work, mask: maskData?.alpha, commit: document.commit })
+  const transform = useTransform({
+    work,
+    viewRef,
+    transformDoc(next) {
+      document.transform(next)
+      tools.resetAfterReplace()
+    },
+    onOpen() {
+      variants.deselect()
+      adjustments.cancel()
+    }
+  })
   const settings = useConfig(notice, Boolean(serverAction))
   const editorGeneration = useEditorGeneration({
     tool,
@@ -268,10 +284,25 @@ export function EditorApp() {
   const toggleAdjust = () => {
     if (!adjustments.open && !canAdjust) return
     variants.deselect()
+    transform.cancel()
     adjustments.toggle()
+  }
+  const toggleTransform = () => {
+    if (!transform.open && !canAdjust) return
+    transform.toggle()
+  }
+  async function copyFrame(frame?: Frame) {
+    if (!frame) return
+    try {
+      await copyImageToClipboard(frame)
+      notice('Bild in die Zwischenablage kopiert.', true)
+    } catch (error) {
+      notice(messageOf(error))
+    }
   }
   const dismiss = () => {
     if (adjustments.open) adjustments.cancel()
+    else if (transform.open) transform.cancel()
     else variants.deselect()
   }
   useShortcuts({
@@ -310,6 +341,7 @@ export function EditorApp() {
     fit,
     setBaseline: setDisplayedBaseline,
     toggleAdjust,
+    toggleTransform,
     dismiss,
     movePreview: variantActions.movePreview,
     open: openPicker,
@@ -317,6 +349,8 @@ export function EditorApp() {
     newImage,
     toggleConsole,
     exportImage: document.download,
+    copyImage: () => void copyFrame(displayed),
+    pasteImage: (file) => void openFile(file),
     run: () => run()
   })
 
@@ -356,9 +390,11 @@ export function EditorApp() {
         newDisabled={!canNew}
         onNew={newImage}
         canExport={Boolean(image && !document.exporting)}
+        canCopy={Boolean(displayed && !document.exporting)}
         exportLabel={t('{{format}} exportieren', { format: document.exportFormat.toUpperCase() })}
         onOpen={openPicker}
         onExport={document.download}
+        onCopy={() => void copyFrame(displayed)}
         onUndo={() => travel('undo')}
         onRedo={() => travel('redo')}
         onSettings={settings.open}
@@ -378,6 +414,7 @@ export function EditorApp() {
               variants={variants}
               variantActions={variantActions}
               adjustments={adjustments}
+              transform={transform}
               editorGeneration={editorGeneration}
               bridge={bridge}
               opacity={opacity}
@@ -386,7 +423,7 @@ export function EditorApp() {
               canFrame={canFrame}
               canToggleMask={canToggleMask}
               canSetBaseline={canSetBaseline}
-              canAdjust={canAdjust || adjustments.open}
+              canAdjust={canAdjust || adjustments.open || transform.open}
               consoleOpen={consoleOpen}
               variantsCollapsed={variantsCollapsed}
               openSettings={settings.open}
@@ -397,7 +434,10 @@ export function EditorApp() {
               toggleConsole={toggleConsole}
               toggleVariants={toggleVariants}
               toggleAdjust={toggleAdjust}
+              toggleTransform={toggleTransform}
               setDisplayedBaseline={setDisplayedBaseline}
+              onNotice={notice}
+              copyFrame={(frame) => void copyFrame(frame)}
               removeVariant={removeVariant}
             />
           </Panel>
@@ -464,6 +504,7 @@ export function EditorApp() {
                 notice={message}
                 disabled={!canRun}
                 title={runTitle}
+                batchCount={tool === 'upscale' ? 1 : workflow.batchCount}
                 onRun={() => run()}
                 save={{
                   disabled: !(image && !document.exporting),

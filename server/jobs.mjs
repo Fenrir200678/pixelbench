@@ -49,6 +49,13 @@ export function releaseSession(session, worker) {
   }
 }
 
+export async function freeVram(worker) {
+  worker.modelLoaders = undefined
+  await (worker.cacheReset = post(worker, '/free', { free_memory: true, unload_models: true }).then(() => {
+    log('Bridge', 'Released ComfyUI VRAM and unloaded models')
+  }))
+}
+
 function resetClosedCache(worker) {
   if (!worker.cacheClosed || worker.state !== 'ready') return worker.cacheReset
   worker.cacheClosed = false

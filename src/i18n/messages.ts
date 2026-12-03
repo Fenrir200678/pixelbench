@@ -597,8 +597,15 @@ export const english: Record<string, string> = {
   'ComfyUI: {{value}} GB': 'ComfyUI: {{value}} GB',
   'Andere Programme: {{value}} GB': 'Other apps: {{value}} GB',
   'Frei: {{value}} GB': 'Free: {{value}} GB',
+  'Andere Programme': 'Other apps',
+  'VRAM-Details anheften': 'Pin VRAM details',
+  'VRAM-Details lösen': 'Unpin VRAM details',
   'VRAM-Belegung': 'VRAM usage',
   '{{used}} von {{total}} GB belegt': '{{used}} of {{total}} GB used',
+  Diffusionsmodell: 'Diffusion model',
+  Textencoder: 'Text encoder',
+  'Cache & Puffer': 'Cache & buffers',
+  '{{loaded}} von {{total}} GB im VRAM': '{{loaded}} of {{total}} GB in VRAM',
   'Vorlage öffnen': 'Open template',
   Vorlage: 'Template',
   'Aktuelles Bild als Vorlage für Img2Img verwenden': 'Use current image as template for img2img',
@@ -1014,5 +1021,49 @@ export const english: Record<string, string> = {
   'Originalgröße: ein Bildpixel pro Bildschirmpixel (1)': 'Actual size: one image pixel per screen pixel (1)',
   Zoomstufe: 'Zoom level',
   'Mausrad zoomt, Ziehen verschiebt, Doppelklick wechselt zwischen Einpassen und 100 %':
-    'Scroll to zoom, drag to pan, double-click to switch between fit and 100 %'
+    'Scroll to zoom, drag to pan, double-click to switch between fit and 100 %',
+  // Image transforms
+  'Bild transformieren': 'Transform image',
+  'Bild transformieren (Drehen, Spiegeln, Zuschneiden)': 'Transform image (rotate, flip, crop)',
+  Ausrichten: 'Orient',
+  '90° links drehen': 'Rotate 90° left',
+  '90° rechts drehen': 'Rotate 90° right',
+  'Horizontal spiegeln': 'Flip horizontally',
+  'Vertikal spiegeln': 'Flip vertically',
+  Zuschnittgröße: 'Crop size',
+  Frei: 'Free',
+  Original: 'Original',
+  'Ziehe die Rahmengriffe auf der Bildfläche, um den Ausschnitt festzulegen.':
+    'Drag the frame handles on the canvas to set the crop area.',
+  'Hoch- und Querformat tauschen': 'Swap portrait and landscape',
+  'Bild transformieren ein- oder ausblenden': 'Show or hide image transformations',
+  // Clipboard & export
+  'Zwischenablage wird in diesem Browser nicht unterstützt.': 'Clipboard is not supported in this browser.',
+  'Bild in die Zwischenablage kopiert.': 'Image copied to clipboard.',
+  'Bild in die Zwischenablage kopieren ({{mod}}+C)': 'Copy image to clipboard ({{mod}}+C)',
+  'Bild kopieren': 'Copy image',
+  'Bild einfügen': 'Paste image',
+  'WebP konnte nicht erzeugt werden.': 'Could not create WebP.',
+  // Variants & context menu
+  'Variante speichern': 'Save variant',
+  'Seed übernehmen': 'Use seed',
+  'Erneut ausführen': 'Run again',
+  Entfernen: 'Remove',
+  // Presets
+  'Preset „{{name}}“ gelöscht.': 'Preset “{{name}}” deleted.',
+  'Preset in „{{name}}“ umbenannt.': 'Preset renamed to “{{name}}”.',
+  'Preset umbenennen': 'Rename preset',
+  'Preset löschen': 'Delete preset',
+  Umbenennen: 'Rename',
+  Löschen: 'Delete',
+  // Batch generation
+  Anzahl: 'Count',
+  'Anzahl der Varianten, die nacheinander erzeugt werden': 'Number of variants to generate in sequence',
+  '{{count}}×': '{{count}}×',
+  'Variante {{current}}/{{total}}': 'Variant {{current}}/{{total}}',
+  'Generieren ({{count}}×)': 'Generate ({{count}}×)',
+  // Free VRAM
+  'VRAM freigeben': 'Free VRAM',
+  'VRAM freigeben (geladene Modelle entladen)': 'Free VRAM (unload loaded models)',
+  'VRAM freigegeben.': 'VRAM freed.'
 }

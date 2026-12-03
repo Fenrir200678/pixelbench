@@ -112,6 +112,7 @@ export function useWorkflow(
   const [savedLoras, setSavedLoras] = useState(() => readStorage<Record<string, LoraEntry[]>>(lorasKey, {}))
   const [profileChoices, setProfileChoices] = useState<ProfileChoices>(() => readStorage(profileChoicesKey, {}))
   const [refinementModel, setRefinementModel] = useState(() => readStorage(refinementModelKey, ''))
+  const [batchCount, setBatchCountState] = useState(1)
   // Each mode keeps its own prompts. Extras refines the created image and shares the prompts of Erstellen.
   const [prompts, setPrompts] = useState<Prompts>({})
   const promptKey: Tool = tool === 'upscale' ? 'create' : tool
@@ -326,6 +327,13 @@ export function useWorkflow(
         prefs.seedMode === 'fixed' ? { seedMode: 'random' } : { seedMode: 'fixed', seed: lastRandomSeed ?? prefs.seed }
       )
     },
+    lockSeed(seed: number) {
+      updatePrefs({ seedMode: 'fixed', seed })
+    },
+    batchCount,
+    setBatchCount(count: number) {
+      setBatchCountState(Math.max(1, Math.min(8, Math.round(count) || 1)))
+    },
     chooseProfile(id: string) {
       const next = { ...profileChoices, [tool]: id }
       setProfileChoices(next)
@@ -415,6 +423,29 @@ export function useWorkflow(
         { name }
       )
       setPreset(name)
+    },
+    deletePreset(name: string) {
+      if (!profile || !(name in presets)) return
+      const rest = { ...presets }
+      delete rest[name]
+      const nextPresets = { ...saved.presets }
+      if (Object.keys(rest).length) nextPresets[profile.id] = rest
+      else delete nextPresets[profile.id]
+      setPrefsEdits((count) => count + 1)
+      save({ ...saved, presets: nextPresets }, 'Preset „{{name}}“ gelöscht.', { name })
+      if (preset === name) setPreset('')
+    },
+    renamePreset(oldName: string, newName: string) {
+      const next = newName.trim()
+      if (!profile || !next || next === oldName || !(oldName in presets)) return
+      const renamed = Object.fromEntries(
+        Object.entries(presets).map(([key, value]) => [key === oldName ? next : key, value])
+      )
+      setPrefsEdits((count) => count + 1)
+      save({ ...saved, presets: { ...saved.presets, [profile.id]: renamed } }, 'Preset in „{{name}}“ umbenannt.', {
+        name: next
+      })
+      if (preset === oldName) setPreset(next)
     },
     saveDefault() {
       if (profile)

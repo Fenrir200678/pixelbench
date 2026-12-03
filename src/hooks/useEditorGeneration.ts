@@ -96,10 +96,15 @@ export function useEditorGeneration({
       (!upscaling || workflow.upscaleRunnable) &&
       controlnet.ready
     )
+  const canReplayVariant = (variant: Variant) => {
+    if (jobBlocked) return false
+    const item = status?.profiles.find((p) => p.id === variant.prepared.request.profile)
+    const models = variant.prepared.request.models
+    return Boolean(item?.ready && (!models || workflow.ready(item, models)))
+  }
   const replayProfile = status?.profiles.find((item) => item.id === candidate?.prepared.request.profile)
   const replayModels = candidate?.prepared.request.models
-  const canReplay =
-    !jobBlocked && Boolean(replayProfile?.ready && (!replayModels || workflow.ready(replayProfile, replayModels)))
+  const canReplay = Boolean(candidate && canReplayVariant(candidate))
   // Quick hires fix: a created variant is enlarged with its own profile, prompt, seed and LoRAs.
   const hiresCapable = (item: Profile | undefined, source: Frame | undefined): item is Profile =>
     Boolean(
@@ -136,12 +141,12 @@ export function useEditorGeneration({
             })
           : ''
 
-  function currentRenderInputs(profile: Profile) {
+  function currentRenderInputs(profile: Profile, seed = workflow.seed()) {
     return {
       profile,
       prompt: workflow.prompt.trim(),
       negative: profile.negative ? workflow.negative.trim() : '',
-      seed: workflow.seed(),
+      seed,
       parameters: workflow.parameters,
       models: workflow.choices,
       loras: workflow.activeLoras
@@ -275,44 +280,55 @@ export function useEditorGeneration({
 
   function run(replay?: Variant) {
     if (replay) {
-      if (canReplay) void generation.run([jobStage(() => replay.prepared)])
+      if (canReplayVariant(replay)) void generation.run([jobStage(() => replay.prepared)])
       return
     }
     if (!canRun || !profile || !measurement) return
+    const count = upscaling ? 1 : workflow.batchCount
+    const seeds =
+      workflow.prefs.seedMode === 'fixed'
+        ? (() => {
+            const base = workflow.seed()
+            return Array.from({ length: count }, (_, i) => base + i)
+          })()
+        : Array.from({ length: count }, () => workflow.seed())
+
     if (create) {
       rememberPrompt(profile)
       // With the hires fix, the rendered variant is enlarged in a second job with the same request.
       const hires = workflow.hiresActive
       // Without image to image, units that use the editor image take the open image, fitted to the output.
       const controls = controlnet.inputs(hires, template ? undefined : work?.image)
-      const inputs = {
-        ...currentRenderInputs(profile),
-        controls,
-        source: template,
-        strength: workflow.prefs.strength,
-        colorMatch: template && workflow.colorMatchAvailable ? Number(workflow.prefs.colorMatch) || 0 : 0,
-        crop: measurement.crop,
-        target: measurement.target,
-        size: measurement.effective,
-        edge: 0,
-        tool,
-        // Older saved settings stored a checkbox: true becomes the recommended strength 1.
-        variance: workflow.varianceAvailable ? Number(workflow.prefs.variance) || 0 : 0
-      }
-      // A variant with exactly these inputs already exists, typically after locking its seed: only upscale it.
-      const rendered =
-        hires && !controls.length
-          ? [candidate, ...[...variants.items].reverse()].find((item) => item && sameRender(item, inputs))
-          : undefined
-      const reuse = rendered && buildHiresJob(rendered.frame, rendered.prepared.request, profile)
-      // The detailer follows the render and the hires fix, with the same prompt, seed and LoRAs.
-      const detail = detailer.active ? detailStages(inputs) : []
-      if (reuse) {
-        void generation.run([jobStage(() => reuse), ...detail, ...swapStages()])
-        return
-      }
-      const upscale = jobStage((variant) => variant && buildHiresJob(variant.frame, variant.prepared.request, profile))
-      void generation.run([jobStage(() => prepare(inputs)), ...(hires ? [upscale] : []), ...detail, ...swapStages()])
+      const runs = seeds.map((seed) => {
+        const inputs = {
+          ...currentRenderInputs(profile, seed),
+          controls,
+          source: template,
+          strength: workflow.prefs.strength,
+          colorMatch: template && workflow.colorMatchAvailable ? Number(workflow.prefs.colorMatch) || 0 : 0,
+          crop: measurement.crop,
+          target: measurement.target,
+          size: measurement.effective,
+          edge: 0,
+          tool,
+          // Older saved settings stored a checkbox: true becomes the recommended strength 1.
+          variance: workflow.varianceAvailable ? Number(workflow.prefs.variance) || 0 : 0
+        }
+        // A variant with exactly these inputs already exists, typically after locking its seed: only upscale it.
+        const rendered =
+          hires && !controls.length
+            ? [candidate, ...[...variants.items].reverse()].find((item) => item && sameRender(item, inputs))
+            : undefined
+        const reuse = rendered && buildHiresJob(rendered.frame, rendered.prepared.request, profile)
+        // The detailer follows the render and the hires fix, with the same prompt, seed and LoRAs.
+        const detail = detailer.active ? detailStages(inputs) : []
+        if (reuse) return [jobStage(() => reuse), ...detail, ...swapStages()]
+        const upscale = jobStage(
+          (variant) => variant && buildHiresJob(variant.frame, variant.prepared.request, profile)
+        )
+        return [jobStage(() => prepare(inputs)), ...(hires ? [upscale] : []), ...detail, ...swapStages()]
+      })
+      void generation.runBatch(runs)
       return
     }
     if (!work) return
@@ -343,10 +359,10 @@ export function useEditorGeneration({
     const { editFeather, feather, transition, inpaintColorMatch, outpaintColorMatch } = workflow.prefs
     const edge = { edit: editFeather, inpaint: feather, outpaint: transition }[tool]
     const colorMatch = { edit: 0, inpaint: inpaintColorMatch, outpaint: outpaintColorMatch }[tool]
-    void generation.run([
+    const runs = seeds.map((seed) => [
       jobStage(() =>
         prepare({
-          ...currentRenderInputs(profile),
+          ...currentRenderInputs(profile, seed),
           source: work.image,
           crop: measurement.crop,
           target: measurement.target,
@@ -362,6 +378,7 @@ export function useEditorGeneration({
       ),
       ...swapStages()
     ])
+    void generation.runBatch(runs)
   }
 
   const canPreviewControl = !jobBlocked && Boolean(measurement)
@@ -425,6 +442,7 @@ export function useEditorGeneration({
     runTitle,
     replayProfile,
     canReplay,
+    canReplayVariant,
     variantUpscale: quickRequest ? { label: hiresLabel, disabled: !canQuickUpscale, run: quickUpscale } : undefined,
     variantDetail:
       detailer.available && detailer.detector

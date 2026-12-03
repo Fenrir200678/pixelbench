@@ -25,9 +25,11 @@ type Props = {
   brushSize: number
   canAdjust: boolean
   adjusting: boolean
+  transforming: boolean
   /** Shortcuts for the generation frame, shown while the frame tool is active. */
   frame?: FrameControls
   onAdjust: () => void
+  onTransform: () => void
   onPan: () => void
   onFrame: () => void
   onEraser: (erase: boolean) => void
@@ -132,6 +134,18 @@ export function CanvasToolbar(props: Props) {
         </div>
         <div className="canvas-tool-side end">
           <div className="canvas-tool-group" role="group" aria-label={t('Bild')}>
+            <Button
+              id="transform"
+              className="icon"
+              icon="crop"
+              aria-label={t('Bild transformieren')}
+              aria-keyshortcuts={canvasKeys.transform}
+              aria-pressed={props.transforming}
+              aria-controls="transform-panel"
+              title={shortcut(t('Bild transformieren (Drehen, Spiegeln, Zuschneiden)'), canvasKeys.transform)}
+              disabled={!props.canAdjust}
+              onClick={props.onTransform}
+            />
             <Button
               id="adjust"
               className="icon"

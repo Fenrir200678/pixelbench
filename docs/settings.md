@@ -17,7 +17,7 @@ Open **Settings** in the app. Backend settings are saved in `.settings.json` in 
 
 ## Export
 
-File format, JPG quality, **Store generation data** (PNG only; prompt, seed and settings readable by Forge, ComfyUI tools and Pixelbench) and the file name pattern. Placeholders: name of the opened file, date (YYYY-MM-DD), time (hhmmss), seed, model file, workflow, width and height.
+File format (PNG, JPG or WebP), JPG/WebP quality, **Store generation data** (PNG only; prompt, seed and settings readable by Forge, ComfyUI tools and Pixelbench) and the file name pattern. Placeholders: name of the opened file, date (YYYY-MM-DD), time (hhmmss), seed, model file, workflow, width and height.
 
 ## ComfyUI
 

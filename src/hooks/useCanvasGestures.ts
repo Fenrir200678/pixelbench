@@ -20,6 +20,7 @@ type Options = {
   brushColor?: string
   tool: Tool
   crop?: Rect
+  cropOnly?: boolean
   grid: number
   frameRatio?: number
   frameMode: boolean
@@ -44,6 +45,7 @@ export function useCanvasGestures(viewRef: React.RefObject<Viewport | null>, opt
     brushColor,
     tool,
     crop,
+    cropOnly,
     grid,
     frameRatio,
     frameMode,
@@ -84,6 +86,9 @@ export function useCanvasGestures(viewRef: React.RefObject<Viewport | null>, opt
     ) {
       action = { kind: 'pan', last: at, revealOnClick }
       view.setPanning(true)
+    } else if (cropOnly && frameMode && crop) {
+      const handle = view.handle(at) ?? (view.canMoveBox(at) ? 'move' : undefined)
+      if (handle) action = { kind: 'crop', handle, start: point, crop }
     } else if (tool === 'outpaint' && !brushColor) {
       const handle = view.handle(at) ?? (view.canMoveBox(at) ? 'move' : undefined)
       if (handle) action = { kind: 'frame', handle, start: point, margins: work.margins }

@@ -25,6 +25,8 @@ export const shortcutGroups: ShortcutGroup[] = [
     items: [
       { label: 'Generieren', keys: ['Ctrl+Enter'] },
       { label: 'Bild öffnen', keys: ['Ctrl+O'] },
+      { label: 'Bild einfügen', keys: ['Ctrl+V'] },
+      { label: 'Bild kopieren', keys: ['Ctrl+C'] },
       { label: 'Exportieren', keys: ['Ctrl+S', exportKey] },
       { label: 'Neues Bild', keys: [newImageKey] },
       { label: 'Rückgängig', keys: ['Ctrl+Z'] },
@@ -48,6 +50,7 @@ export const shortcutGroups: ShortcutGroup[] = [
       { label: 'Maske leeren', keys: [canvasKeys.clearMask] },
       { label: 'Smart-Pinsel ein oder aus', keys: [canvasKeys.smartBrush] },
       { label: 'Als Startbild setzen', keys: [canvasKeys.baseline] },
+      { label: 'Bild transformieren ein- oder ausblenden', keys: [canvasKeys.transform] },
       { label: 'Bildanpassungen ein- oder ausblenden', keys: [canvasKeys.adjust] },
       { label: 'Vorschau der Bildanpassungen ein- oder ausblenden', keys: ['V'] },
       { label: 'Vergrößern', keys: [canvasKeys.zoomIn] },

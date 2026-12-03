@@ -43,6 +43,7 @@ type Props = {
   brushColor?: string
   tool: Tool
   crop?: Rect
+  transformCrop?: { rect: Rect; ratio?: number; onChange: (next: Rect) => void }
   grid: number
   frameRatio?: number
   frameMode: boolean
@@ -80,6 +81,7 @@ export function CanvasStage({
   brushColor,
   tool,
   crop,
+  transformCrop,
   grid,
   frameRatio,
   frameMode,
@@ -105,7 +107,13 @@ export function CanvasStage({
   const lastFitted = useRef<Frame>(undefined)
   const [dropping, setDropping] = useState(false)
   const image = work?.image
-  const hasBrush = Boolean(image && (tool === 'inpaint' || (brushColor && drawing)))
+  const cropping = Boolean(transformCrop && !candidate)
+  const effectiveFrameMode = cropping || frameMode
+  const effectiveCrop = cropping ? transformCrop!.rect : crop
+  const effectiveGrid = cropping ? 1 : grid
+  const effectiveRatio = cropping ? transformCrop!.ratio : frameRatio
+  const effectiveOnCrop = cropping ? transformCrop!.onChange : onCrop
+  const hasBrush = Boolean(image && !cropping && (tool === 'inpaint' || (brushColor && drawing)))
   const hasMask = Boolean(work?.strokes.length)
   const canPaint = hasBrush && !candidate
   const maskOverlay = tool === 'inpaint' && canPaint && showMask ? mask?.surface : undefined
@@ -114,20 +122,22 @@ export function CanvasStage({
     candidate,
     mask,
     drawing,
-    brushColor,
+    brushColor: cropping ? undefined : brushColor,
     tool,
-    crop,
-    grid,
-    frameRatio,
-    frameMode,
+    crop: effectiveCrop,
+    cropOnly: cropping,
+    grid: effectiveGrid,
+    frameRatio: effectiveRatio,
+    frameMode: effectiveFrameMode,
     pan,
     eraser,
     brushSize,
-    onRevealMask: tool === 'inpaint' && !brushColor && hasMask && (!canPaint || !showMask) ? onRevealMask : undefined,
+    onRevealMask:
+      !cropping && tool === 'inpaint' && !brushColor && hasMask && (!canPaint || !showMask) ? onRevealMask : undefined,
     onPickColor,
     onStroke,
     onMargins,
-    onCrop
+    onCrop: effectiveOnCrop
   })
   const brushErase = eraser || gestures.rightErasing
 
@@ -143,28 +153,33 @@ export function CanvasStage({
 
   const margins = work?.margins
   const showCrop = Boolean(
-    !candidate &&
-    tool !== 'outpaint' &&
-    tool !== 'create' &&
-    tool !== 'upscale' &&
-    (frameMode || work?.crop || (tool === 'inpaint' && hasMask))
+    cropping ||
+    (!candidate &&
+      tool !== 'outpaint' &&
+      tool !== 'create' &&
+      tool !== 'upscale' &&
+      (frameMode || work?.crop || (tool === 'inpaint' && hasMask)))
   )
   useLayoutEffect(() => {
-    const outpaintBox = !candidate && image && margins && tool === 'outpaint' ? expandedRect(image, margins) : undefined
+    const outpaintBox =
+      !cropping && !candidate && image && margins && tool === 'outpaint' ? expandedRect(image, margins) : undefined
     viewRef.current?.set({
       image: candidate ?? image,
       preview: candidate ? undefined : preview,
       original: compareSource,
       detections,
       box:
-        outpaintBox ?? (showCrop && crop && image ? { ...crop, x: image.x + crop.x, y: image.y + crop.y } : undefined),
+        outpaintBox ??
+        (showCrop && effectiveCrop && image
+          ? { ...effectiveCrop, x: image.x + effectiveCrop.x, y: image.y + effectiveCrop.y }
+          : undefined),
       cropFrame: showCrop,
-      editBox: !pan && Boolean((outpaintBox && !brushColor) || (showCrop && frameMode)),
+      editBox: !pan && Boolean((outpaintBox && !brushColor) || (showCrop && effectiveFrameMode)),
       mask: maskOverlay,
       drawing: candidate ? undefined : drawing,
       opacity: opacity / 100,
       brush:
-        canPaint && !frameMode
+        canPaint && !effectiveFrameMode
           ? { size: brushSize, erase: brushErase, color: brushColor, area: outpaintBox }
           : undefined,
       pan
@@ -178,9 +193,10 @@ export function CanvasStage({
     compareSource,
     detections,
     tool,
-    crop,
+    cropping,
+    effectiveCrop,
     showCrop,
-    frameMode,
+    effectiveFrameMode,
     maskOverlay,
     drawing,
     brushColor,
@@ -234,7 +250,11 @@ export function CanvasStage({
     return () => element.removeEventListener('wheel', wheel)
   }, [viewRef, hasImage, hasBrush, frameMode, onBrush])
 
-  const modeLabel = showCrop && crop ? t('Generierungsrahmen') + ' · ' + sizeLabel(crop.w, crop.h) + ' px' : stageMode
+  const modeLabel = cropping
+    ? t('Zuschneiden') + ' · ' + sizeLabel(transformCrop!.rect.w, transformCrop!.rect.h) + ' px'
+    : showCrop && crop
+      ? t('Generierungsrahmen') + ' · ' + sizeLabel(crop.w, crop.h) + ' px'
+      : stageMode
 
   return (
     <div

@@ -72,8 +72,48 @@
 .menu > button:is(:hover, :focus-visible) {
   background: var(--surface-selected);
 }
-.menu > button[aria-checked='true'] {
+.menu > button[aria-checked='true'],
+.preset-item > button:first-child[aria-checked='true'] {
   color: var(--accent-text);
+}
+.preset-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-0-5);
+}
+.preset-item > button:first-child {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-primary);
+  text-align: left;
+}
+.preset-item > button:first-child > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.preset-item > button:first-child:is(:hover, :focus-visible) {
+  background: var(--surface-selected);
+}
+.preset-action {
+  flex: none;
+  width: 24px;
+  min-height: 24px;
+  color: var(--text-muted);
+  opacity: 0.45;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+.preset-item:is(:hover, :focus-within) .preset-action {
+  opacity: 1;
+}
+.preset-action:hover {
+  color: var(--text-primary);
 }
 .menu > hr {
   margin: var(--space-1) 0;
